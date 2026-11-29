@@ -16,6 +16,8 @@
 <body>
   <canvas id="game"></canvas>
   <div id="fade"></div>
+  <div id="wipe" aria-hidden="true"></div>
+  <div id="fps" class="hidden" aria-hidden="true"></div>
 
   <!-- In-game status display -->
   <div id="hud" class="hidden">
@@ -23,8 +25,8 @@
       <div class="pill level"><span class="lbl">Level</span><b id="hudLevel">1</b><span id="hudLevelMax">/10</span></div>
       <div class="pill"><span class="ico">⭐</span><b id="hudScore">0</b></div>
       <div class="pill"><span class="ico">🍯</span><b id="hudHoney">0</b></div>
-      <div class="bar"><span class="bar-ico">🐝</span><div class="track"><div id="barBee" class="fill bee"></div></div><span class="bar-num" id="numBee"></span></div>
-      <div class="bar"><span class="bar-ico">🏠</span><div class="track"><div id="barHive" class="fill hive"></div></div><span class="bar-num" id="numHive"></span></div>
+      <div class="bar" title="Bee health"><span class="bar-ico">🐝</span><div class="track"><div id="barBeeG" class="fill ghost"></div><div id="barBee" class="fill bee"></div></div><span class="bar-num" id="numBee"></span></div>
+      <div class="bar" title="Hive health"><span class="bar-ico">🏠</span><div class="track"><div id="barHiveG" class="fill ghost"></div><div id="barHive" class="fill hive"></div></div><span class="bar-num" id="numHive"></span></div>
       <div class="bar slim" title="Level progress"><span class="bar-ico">🚩</span><div class="track"><div id="barWave" class="fill wave"></div></div></div>
     </div>
     <div class="hud-buttons">
@@ -33,10 +35,12 @@
     </div>
     <div id="bossBar" class="hidden">
       <div id="bossName">Boss</div>
-      <div class="track boss-track"><div id="barBoss" class="fill boss"></div><i class="notch" id="bossNotch1"></i><i class="notch" id="bossNotch2"></i></div>
+      <div class="track boss-track"><div id="barBossG" class="fill ghost"></div><div id="barBoss" class="fill boss"></div><i class="notch" id="bossNotch1"></i><i class="notch" id="bossNotch2"></i></div>
+      <div id="bossState"></div>
       <div id="bossHint"></div>
     </div>
     <div class="hud-extra">
+      <div class="pill mission hidden" id="hudMission"><span id="hudMissionTxt"></span></div>
       <div class="pill combo hidden" id="hudCombo"><span id="hudComboTxt"></span><i id="hudComboBar"></i></div>
       <div class="pill buffs hidden" id="hudBuffs"></div>
     </div>
@@ -57,32 +61,60 @@
   <div id="banner" class="hidden"><div id="bannerKicker"></div><div id="bannerTitle"></div><div id="bannerSub"></div></div>
   <div id="toasts" aria-live="polite"></div>
 
+  <!-- Title screen -->
+  <div id="splash" class="screen splash">
+    <div class="splash-inner">
+      <div class="title-top">
+        <h1 class="title-logo" id="titleLogo" aria-label="Hive Keeper"></h1>
+        <p class="title-tag">Sting by sting, guard your home.</p>
+      </div>
+      <div class="title-bottom">
+        <button class="btn primary title-go" id="btnSplash">Play</button>
+        <div class="title-foot" id="titleFoot"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Main menu -->
-  <div id="menu" class="screen">
+  <div id="menu" class="screen hidden">
     <div class="panel menu-panel">
       <canvas id="logoBee" class="logo" width="220" height="150" aria-hidden="true"></canvas>
       <h1>Hive Keeper</h1>
-      <p class="tagline">The wasps are coming! Defend the hive for 10 levels.</p>
+      <p class="tagline">The wasps are coming! Defend the hive for 15 levels.</p>
       <div class="chips">
         <span class="chip hidden" id="menuBest"></span>
+        <span class="chip stars" id="menuStars" title="Stars earned on the journey map"></span>
         <span class="chip jelly" id="menuJelly" title="Royal jelly – spend it in the Hive Lab"></span>
       </div>
       <div class="diff-row" role="group" aria-label="Difficulty">
         <button class="seg" data-diff="easy">Easy</button>
         <button class="seg" data-diff="normal">Normal</button>
         <button class="seg" data-diff="hard">Hard</button>
+        <button class="seg nm" data-diff="nightmare" id="segNightmare">🔒</button>
       </div>
+      <p class="diff-note" id="diffNote"></p>
       <button class="btn primary hidden" id="btnContinue">▶ Continue</button>
       <button class="btn primary" id="btnStart">Start game</button>
       <div class="btn-grid">
+        <button class="btn" id="btnJourney">🗺️ Journey</button>
         <button class="btn" id="btnLab">🧪 Hive Lab</button>
         <button class="btn" id="btnAwards">🏅 Awards</button>
         <button class="btn" id="btnGuide">📖 Wasp guide</button>
         <button class="btn" id="btnScores">🏆 High scores</button>
         <button class="btn" id="btnHowto">❓ How to play</button>
         <button class="btn" id="btnSettings">⚙️ Settings</button>
+        <button class="btn" id="btnStory">📜 The fable</button>
       </div>
-      <button class="link" id="btnStory">Read the fable</button>
+    </div>
+  </div>
+
+  <!-- Journey map: stars and missions for every level -->
+  <div id="journey" class="screen hidden">
+    <div class="panel wide">
+      <h2>🗺️ Journey</h2>
+      <p class="info small" id="journeyInfo"></p>
+      <div id="journeyList" class="journey"></div>
+      <button class="btn primary" data-back>Back</button>
     </div>
   </div>
 
@@ -93,18 +125,19 @@
       <ul class="howto-list">
         <li><b>Move:</b> arrow keys or WASD on a computer. You can also click and hold the mouse. On a phone, drag a finger on the screen like a joystick.</li>
         <li><b>Sting:</b> the bee automatically stings the nearest wasp, and goes first for wasps that are stinging the hive.</li>
-        <li><b>Buzz wave:</b> Space or the round button. It pushes back and damages every wasp around you, clears enemy shots and breaks shields.</li>
+        <li><b>Buzz wave:</b> Space or the round button. It pushes back and damages every wasp around you, clears enemy shots, breaks shields and drags hidden wasps into the open.</li>
         <li><b>Dash:</b> Shift or the small button. A quick jump that dodges all damage.</li>
         <li><b>Combo 🔥:</b> defeat wasps in a row without getting hit and your score is multiplied (up to x3).</li>
-        <li><b>Power-ups:</b> ⚡ double sting speed · 🛡️ shield · ❄️ freeze the wasps. They last a few seconds.</li>
+        <li><b>Power-ups:</b> ⚡ double sting speed · 🛡️ shield · ❄️ freeze the wasps · 💥 sting storm · 🐝 a swarm that flies with you.</li>
         <li><b>Honey 🍯:</b> defeated wasps drop honey. Spend it between levels on repairs, on making the hive and the bee permanently tougher, and on card rerolls.</li>
         <li><b>Upgrades:</b> after each level you pick one of three cards. Rarer cards (rare, epic, legendary) change how you play. Keys 1–3 pick a card, R rerolls.</li>
-        <li><b>Royal jelly 👑:</b> every run earns jelly. Spend it in the Hive Lab on permanent boosts.</li>
+        <li><b>Stars ⭐:</b> every level gives up to 3 stars – one for clearing it, one for keeping the hive almost unharmed, and one for the level's mission (shown under the health bars). See them all in the Journey.</li>
+        <li><b>Royal jelly 👑:</b> every run, every new star and every award earns jelly. Spend it in the Hive Lab on permanent boosts.</li>
         <li><b>Losing:</b> when the hive or the bee runs out of health.</li>
-        <li><b>Bosses:</b> levels 5, 8 and 10. Each one arrives after a short opening wave. Watch for the red warning lines and circles!</li>
+        <li><b>Bosses:</b> levels 5, 8, 10, 13 and 15. Each one arrives after a short opening wave – read the hint under its health bar.</li>
         <li><b>Saving:</b> the game saves at the start of every level. You can close it and come back with "Continue".</li>
-        <li><b>Endless mode ♾️:</b> unlocks after you beat level 10.</li>
-        <li><b>Pause:</b> P or Esc. <b>Mute:</b> M.</li>
+        <li><b>After you win:</b> endless mode ♾️ and the Nightmare difficulty 💀 unlock.</li>
+        <li><b>Pause:</b> P or Esc, at any moment. <b>Mute:</b> M.</li>
       </ul>
       <button class="btn" id="btnTutorial">🎓 Play the tutorial</button>
       <button class="btn primary" data-back>Back</button>
@@ -155,13 +188,26 @@
           <button class="seg" data-quality="low">Low</button>
         </div>
       </div>
-      <div class="set-row"><span>Screen shake</span><button class="toggle" id="setShake" role="switch"></button></div>
-      <div class="set-row"><span>Vibration</span><button class="toggle" id="setVibrate" role="switch"></button></div>
-      <div class="set-row"><span>Damage numbers</span><button class="toggle" id="setNumbers" role="switch"></button></div>
-      <div class="set-row"><span>Left-handed buttons</span><button class="toggle" id="setLefty" role="switch"></button></div>
+      <div class="set-grid">
+        <div class="set-row"><span>Screen shake</span><button class="toggle" id="setShake" role="switch"></button></div>
+        <div class="set-row"><span>Screen flashes</span><button class="toggle" id="setFlash" role="switch"></button></div>
+        <div class="set-row"><span>Vibration</span><button class="toggle" id="setVibrate" role="switch"></button></div>
+        <div class="set-row"><span>Damage numbers</span><button class="toggle" id="setNumbers" role="switch"></button></div>
+        <div class="set-row"><span>Left-handed buttons</span><button class="toggle" id="setLefty" role="switch"></button></div>
+        <div class="set-row"><span>Show FPS</span><button class="toggle" id="setFps" role="switch"></button></div>
+      </div>
       <button class="btn" id="btnFullscreen">⛶ Fullscreen</button>
+      <div class="save-box" id="saveBox">
+        <div class="build-title">Your save</div>
+        <p class="info small">Progress is kept in this browser and carries over to new versions of the game. A save code lets you back it up or move it to another device.</p>
+        <div class="shop-row">
+          <button class="btn small" id="btnExport">📤 Copy save code</button>
+          <button class="btn small" id="btnImport">📥 Load save code</button>
+        </div>
+      </div>
       <button class="btn primary" id="btnSettingsBack">Back</button>
       <button class="btn small danger" id="btnResetAll">Reset all progress</button>
+      <div class="version" id="versionLabel"></div>
     </div>
   </div>
 
@@ -194,6 +240,7 @@
   <div id="upgrade" class="screen hidden">
     <div class="panel wide">
       <h2 id="upTitle">Level complete!</h2>
+      <div id="upStars" class="lvl-stars hidden"></div>
       <p id="upInfo" class="info"></p>
       <div class="shop">
         <div class="shop-title">Honey shop – you have <b id="upHoney">0</b> 🍯</div>
@@ -218,8 +265,10 @@
     <div class="panel">
       <h2>⏸ Paused</h2>
       <button class="btn primary" id="btnResume">Resume</button>
+      <div class="pause-mission hidden" id="pauseMission"></div>
       <button class="btn" id="btnPauseSettings">⚙️ Settings</button>
       <button class="btn mute-btn" id="btnMutePause">🔊 Sound: on</button>
+      <button class="btn" id="btnRestart">↺ Restart level</button>
       <button class="btn" id="btnQuit">Quit to menu</button>
       <div id="pauseBuild" class="build"></div>
       <p class="info small" id="pauseNote">Your run is saved from the start of this level.</p>
@@ -231,6 +280,7 @@
     <div class="panel wide">
       <h2 id="goTitle">Game over</h2>
       <p id="goInfo" class="info"></p>
+      <div id="goRecord" class="record hidden"></div>
       <div id="goStats" class="stats-grid"></div>
       <div class="jelly-big hidden" id="goJelly"></div>
       <div id="goNameBox" class="hidden">
@@ -264,6 +314,7 @@
         <h2 class="v-title">Victory!</h2>
         <div class="v-stars" id="vStars" role="img"></div>
         <div class="v-rank" id="vRank"></div>
+        <div id="vRecord" class="record hidden"></div>
       </div>
       <div class="v-right">
         <div class="v-medals" id="vMedals"></div>
@@ -286,11 +337,26 @@
     </div>
   </div>
 
+  <!-- Small dialog: questions and the save code -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="panel modal-panel">
+      <h2 id="modalTitle"></h2>
+      <p class="info" id="modalText"></p>
+      <textarea id="modalInput" class="hidden" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <p class="info small modal-note hidden" id="modalNote"></p>
+      <div class="shop-row">
+        <button class="btn" id="modalNo">Cancel</button>
+        <button class="btn primary" id="modalYes">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/core.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/data.js"></script>
   <script src="js/world.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/meta.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/render.js"></script>
   <script src="js/main.js"></script>

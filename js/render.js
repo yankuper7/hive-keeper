@@ -36,7 +36,31 @@ function getSprite(key, half, paint) {
   spriteCache.set(key, sp);
   return sp;
 }
-function onBackgroundBuilt() { spriteCache.clear(); }
+function onBackgroundBuilt() { spriteCache.clear(); textCache.clear(); }
+// טקסט צף כתמונה שמורה (מלבנית). המטמון קטן ומתנקה כשהוא מתמלא
+const textCache = new Map();
+let textMeasure = null;
+function textSprite(text, size, color) {
+  const key = size + '|' + color + '|' + text;
+  let sp = textCache.get(key);
+  if (sp) return sp;
+  if (textCache.size > 90) textCache.clear();
+  if (!textMeasure) textMeasure = document.createElement('canvas').getContext('2d');
+  const font = `bold ${size}px sans-serif`;
+  textMeasure.font = font;
+  const w = Math.ceil(textMeasure.measureText(text).width) + 8, h = Math.ceil(size * 1.5) + 4;
+  const k = scale * dpr;
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(4, Math.ceil(w * k)); cv.height = Math.max(4, Math.ceil(h * k));
+  const g = cv.getContext('2d');
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillText(text, w / 2 + 1, h / 2 + 1.5);
+  g.fillStyle = color; g.fillText(text, w / 2, h / 2);
+  sp = { cv, w, h };
+  textCache.set(key, sp);
+  return sp;
+}
 // כתם אור רך בצבע נתון; מצויר בכל גודל
 function glowSprite(color) {
   return getSprite('glow|' + color, 32, (g) => {
@@ -56,8 +80,14 @@ function drawGlow(color, x, y, r, a) {
 // הגוף מצויר פעם אחת לתמונה שמורה, והכנפיים מונפשות מעליו
 function paintInsectBody(g, r, c, opts) {
   const kind = opts.kind || '';
-  const ab = kind === 'hornet' ? 0.42 : kind === 'bomber' ? 0.68 : opts.wasp ? 0.5 : 0.62;
+  const ab = kind === 'hornet' || kind === 'lancer' ? 0.42 : kind === 'bomber' || kind === 'drummer' ? 0.68 : kind === 'tyrant' ? 0.6 : opts.wasp ? 0.5 : 0.62;
   g.lineCap = 'round';
+  if (kind === 'phantom') { // שובל ערפל במקום רגליים
+    g.strokeStyle = hexA(c.body, 0.55); g.lineWidth = r * 0.16;
+    g.beginPath();
+    for (const s of [-1, 0, 1]) { g.moveTo(-r * 1.1, s * r * 0.22); g.quadraticCurveTo(-r * 1.7, s * r * 0.55, -r * 2.05, s * r * 0.3); }
+    g.stroke();
+  }
   // גלימת הקיסר
   if (kind === 'emperor') {
     g.fillStyle = '#2a0a52'; g.strokeStyle = '#ffb300'; g.lineWidth = r * 0.05;
@@ -67,7 +97,7 @@ function paintInsectBody(g, r, c, opts) {
   // רגליים
   g.strokeStyle = '#1a1205'; g.lineWidth = Math.max(0.8, r * 0.07);
   g.beginPath();
-  for (let i = -1; i <= 1; i++) {
+  if (kind !== 'phantom') for (let i = -1; i <= 1; i++) {
     for (const s of [-1, 1]) {
       g.moveTo(r * (0.25 + i * 0.16), s * r * 0.22);
       g.quadraticCurveTo(r * (0.3 + i * 0.3), s * r * 0.7, r * (0.22 + i * 0.5), s * r * 0.98);
@@ -78,8 +108,24 @@ function paintInsectBody(g, r, c, opts) {
     g.fillStyle = '#ffd54f';
     for (const s of [-1, 1]) { g.beginPath(); g.arc(-r * 0.24, s * r * 0.9, r * 0.12, 0, TAU); g.fill(); }
   }
+  if (kind === 'digger' || kind === 'tyrant') { // כפות חפירה גדולות מלפנים
+    for (const s of [-1, 1]) {
+      const pg = g.createLinearGradient(r * 0.8, 0, r * 1.5, 0);
+      pg.addColorStop(0, '#6d4c41'); pg.addColorStop(1, '#d7ccc8');
+      g.fillStyle = pg; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = r * 0.05;
+      g.beginPath();
+      g.moveTo(r * 0.55, s * r * 0.3); g.lineTo(r * 1.25, s * r * 0.78); g.lineTo(r * 1.58, s * r * 0.5); g.lineTo(r * 1.38, s * r * 0.3); g.lineTo(r * 1.5, s * r * 0.18); g.lineTo(r * 0.95, s * r * 0.2);
+      g.closePath(); g.fill(); g.stroke();
+    }
+  }
+  if (kind === 'lancer') { // רומח ארוך
+    g.strokeStyle = '#b2dfdb'; g.lineWidth = r * 0.11;
+    g.beginPath(); g.moveTo(r * 1.0, 0); g.lineTo(r * 2.25, 0); g.stroke();
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.moveTo(r * 2.55, 0); g.lineTo(r * 2.15, -r * 0.13); g.lineTo(r * 2.15, r * 0.13); g.closePath(); g.fill();
+  }
   // עוקץ
-  const sl = kind === 'hornet' ? 1.95 : 1.7;
+  const sl = kind === 'hornet' || kind === 'lancer' ? 1.95 : 1.7;
   g.fillStyle = '#1b1b1b';
   g.beginPath(); g.moveTo(-r * 1.22, -r * 0.15); g.lineTo(-r * sl, 0); g.lineTo(-r * 1.22, r * 0.15); g.closePath(); g.fill();
   if (kind === 'bomber') { // פתיל
@@ -115,6 +161,17 @@ function paintInsectBody(g, r, c, opts) {
     g.fillStyle = 'rgba(255,225,255,0.6)'; g.strokeStyle = 'rgba(60,0,80,0.45)'; g.lineWidth = r * 0.04;
     for (const p of [[-0.8, 0], [-0.42, -0.24], [-0.42, 0.24]]) { g.beginPath(); g.arc(r * p[0], r * p[1], r * 0.17, 0, TAU); g.fill(); g.stroke(); }
   }
+  if (kind === 'drummer') { // תוף מלחמה על הבטן
+    g.fillStyle = '#f3e2b8'; g.strokeStyle = '#4a1a0a'; g.lineWidth = r * 0.09;
+    g.beginPath(); g.arc(-r * 0.5, 0, r * 0.4, 0, TAU); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(120,40,10,0.7)'; g.lineWidth = r * 0.05;
+    g.beginPath(); g.moveTo(-r * 0.78, -r * 0.28); g.lineTo(-r * 0.22, r * 0.28); g.moveTo(-r * 0.78, r * 0.28); g.lineTo(-r * 0.22, -r * 0.28); g.stroke();
+  }
+  if (kind === 'warden') { // עין זוהרת על הגב
+    const eg = g.createRadialGradient(-r * 0.5, 0, 0, -r * 0.5, 0, r * 0.36);
+    eg.addColorStop(0, '#ffffff'); eg.addColorStop(0.4, '#ffee58'); eg.addColorStop(1, 'rgba(255,238,88,0)');
+    g.fillStyle = eg; g.beginPath(); g.arc(-r * 0.5, 0, r * 0.36, 0, TAU); g.fill();
+  }
   if (kind === 'nurse') { // צלב ירוק
     g.fillStyle = '#2e9d4f';
     g.fillRect(-r * 0.78, -r * 0.08, r * 0.56, r * 0.16);
@@ -145,7 +202,7 @@ function paintInsectBody(g, r, c, opts) {
     g.fillStyle = '#ffb6d5';
     for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; g.beginPath(); g.arc(r * 0.3 + Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, r * 0.085, 0, TAU); g.fill(); }
   }
-  if (kind === 'brute' || kind === 'general') { // כותפות
+  if (kind === 'brute' || kind === 'general' || kind === 'tyrant') { // כותפות
     for (const s of [-1, 1]) {
       const pg = g.createLinearGradient(0, s * r * 0.2, 0, s * r * 0.5);
       pg.addColorStop(0, kind === 'general' ? '#ffe082' : '#cfd3d6'); pg.addColorStop(1, kind === 'general' ? '#b8860b' : '#6d7478');
@@ -162,7 +219,7 @@ function paintInsectBody(g, r, c, opts) {
   g.fillStyle = hg; g.beginPath(); g.arc(r * 0.78, 0, r * 0.36, 0, TAU); g.fill();
   // לסתות לצרעות
   if (opts.wasp) {
-    const ml = kind === 'brute' ? 1.42 : 1.3;
+    const ml = kind === 'tyrant' ? 1.6 : kind === 'brute' ? 1.42 : 1.3;
     g.fillStyle = '#2a1500';
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(r * 1.05, s * r * 0.06); g.lineTo(r * ml, s * r * 0.16); g.lineTo(r * 1.08, s * r * 0.22); g.closePath(); g.fill(); }
   }
@@ -171,7 +228,11 @@ function paintInsectBody(g, r, c, opts) {
     g.fillStyle = '#000';
     g.beginPath(); g.ellipse(r * 0.9, 0, r * 0.13, r * 0.37, 0, 0, TAU); g.fill();
   }
-  if (kind === 'guard' || kind === 'general') { // קסדה
+  if (kind === 'tyrant') { // קרן קידוח
+    g.fillStyle = '#efebe9'; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = r * 0.03;
+    g.beginPath(); g.moveTo(r * 1.45, 0); g.lineTo(r * 0.98, -r * 0.13); g.lineTo(r * 0.98, r * 0.13); g.closePath(); g.fill(); g.stroke();
+  }
+  if (kind === 'guard' || kind === 'general' || kind === 'warden') { // קסדה
     const mg = g.createLinearGradient(r * 0.45, -r * 0.3, r * 0.9, r * 0.3);
     mg.addColorStop(0, '#dfe7ee'); mg.addColorStop(1, '#75869a');
     g.fillStyle = mg; g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = r * 0.04;
@@ -234,7 +295,16 @@ function paintWings(g, r, c, flap, alpha, second) {
 }
 
 function insectSprite(key, r, c, opts) {
-  return getSprite('bug|' + key + '|' + r, r * 2.1, (g) => paintInsectBody(g, r, c, opts));
+  return getSprite('bug|' + key + '|' + r, r * (opts.kind === 'lancer' ? 2.7 : 2.1), (g) => paintInsectBody(g, r, c, opts)); // הרומח של הרומחנית ארוך מהרגיל
+}
+// הכנפיים (כולל "טשטוש התנועה") מצוירות מראש לכמה תמונות מצב ורק מועתקות – ציור אליפסות לכל חרק בכל פריים יקר בטלפונים
+const WING_FLAPS = [-0.38, -0.14, 0.14, 0.38];
+const WING_SEQ = [0, 1, 2, 3, 2, 1];
+function wingSprite(key, r, c, second, fi) {
+  return getSprite('wing|' + key + '|' + r + '|' + fi, r * 1.9, (g) => {
+    g.globalAlpha = 0.4; paintWings(g, r, c, -WING_FLAPS[fi], false, second);
+    g.globalAlpha = 1; paintWings(g, r, c, WING_FLAPS[fi], true, second);
+  });
 }
 
 function drawInsect(x, y, ang, r, c, t, opts = {}) {
@@ -247,11 +317,16 @@ function drawInsect(x, y, ang, r, c, t, opts = {}) {
   ctx.globalAlpha = baseA;
   ctx.drawImage(sp.cv, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
   // כנפיים עם טשטוש תנועה
-  const flap = Math.sin(t * 55) * 0.38;
-  ctx.globalAlpha = baseA * 0.4;
-  paintWings(ctx, r, c, -flap, false, opts.wings2);
-  ctx.globalAlpha = baseA;
-  paintWings(ctx, r, c, flap, true, opts.wings2);
+  if (r <= 30) {
+    const ws = wingSprite(opts.key || c.body, r, c, opts.wings2, WING_SEQ[Math.floor(Math.abs(t) * 52) % 6]);
+    ctx.drawImage(ws.cv, -ws.half, -ws.half, ws.half * 2, ws.half * 2);
+  } else { // בוסים גדולים: ציור ישיר (אחד על המסך, ותמונות שמורות בגודל כזה היו כבדות)
+    const flap = Math.sin(t * 55) * 0.38;
+    ctx.globalAlpha = baseA * 0.4;
+    paintWings(ctx, r, c, -flap, false, opts.wings2);
+    ctx.globalAlpha = baseA;
+    paintWings(ctx, r, c, flap, true, opts.wings2);
+  }
   ctx.globalAlpha = 1;
   if (opts.flash) {
     ctx.globalCompositeOperation = 'lighter';
@@ -266,7 +341,7 @@ const BEE_COLORS = { body: '#ffc61a', stripe: '#1d1d1d', head: '#2b1d00', wing: 
 const HELPER_COLORS = { body: '#ffe066', stripe: '#3a2a00', head: '#3a2a00', wing: 'rgba(230,245,255,0.55)', eye: '#111' };
 function enemyOpts(e, extra) {
   const kind = e.boss ? e.kind : e.type === 'clone' ? 'emperor' : e.type;
-  const o = { wasp: true, kind, key: kind, crown: kind === 'queen' || kind === 'emperor', armor: kind === 'brute' || kind === 'general', wings2: kind === 'emperor' };
+  const o = { wasp: true, kind, key: kind, crown: kind === 'queen' || kind === 'emperor', armor: kind === 'brute' || kind === 'general' || kind === 'tyrant' || kind === 'digger', wings2: kind === 'emperor' };
   return extra ? Object.assign(o, extra) : o;
 }
 
@@ -277,11 +352,17 @@ function drawPortrait(cv, key, def, isBoss, big) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, s, cv.height);
   const r = big || (isBoss ? s * 0.2 : s * 0.19);
+  if (key === 'nest') { // הקן אינו חרק
+    g.translate(half, cv.height / 2);
+    paintNest(g, s * 0.34);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    return;
+  }
   g.translate(half, cv.height / 2 + r * 0.15);
   g.rotate(-Math.PI / 2 + (big ? 0.35 : 0));
   const kind = key;
   const bee = key === 'bee';
-  const opts = bee ? { fuzzy: true } : { wasp: true, kind, crown: kind === 'queen' || kind === 'emperor', armor: kind === 'brute' || kind === 'general' };
+  const opts = bee ? { fuzzy: true } : { wasp: true, kind, crown: kind === 'queen' || kind === 'emperor', armor: kind === 'brute' || kind === 'general' || kind === 'tyrant' || kind === 'digger' };
   g.globalAlpha = 0.9;
   paintWings(g, r, def, 0.25, true, kind === 'emperor');
   g.globalAlpha = 1;
@@ -324,6 +405,158 @@ function drawLogo() {
   const cv = $('logoBee');
   if (!cv) return;
   drawPortrait(cv, 'bee', BEE_COLORS, false, cv.height * 0.26);
+}
+
+// ---------------- הקן הגדול (בוס) ----------------
+function paintNest(g, r) {
+  // שכבות נייר מסולסלות, מהחוץ פנימה
+  const cols = ['#a58a68', '#c9b79c', '#b39b7a', '#d6c6ad', '#bfa888'];
+  for (let i = 0; i < 5; i++) {
+    const rr = r * (1 - i * 0.17);
+    g.beginPath();
+    const n = 16;
+    for (let k = 0; k <= n; k++) {
+      const a = (k / n) * TAU, w = rr * (1 + 0.045 * Math.sin(k * 3 + i * 1.7));
+      const x = Math.cos(a) * w, y = Math.sin(a) * w * (1.06 - i * 0.012);
+      if (k) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.closePath();
+    const lg = g.createLinearGradient(-rr, -rr, rr, rr);
+    lg.addColorStop(0, shade(cols[i], 0.25)); lg.addColorStop(1, shade(cols[i], -0.25));
+    g.fillStyle = lg; g.fill();
+    g.strokeStyle = 'rgba(80,55,35,0.75)'; g.lineWidth = Math.max(1, r * 0.035); g.stroke();
+  }
+  // קווי נייר
+  g.strokeStyle = 'rgba(90,65,40,0.35)'; g.lineWidth = Math.max(0.8, r * 0.02);
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; g.beginPath(); g.arc(0, 0, r * (0.5 + (i % 3) * 0.14), a, a + 0.7); g.stroke(); }
+  // פתח הקן ועיניים זוהרות בפנים
+  g.fillStyle = '#1c100a';
+  g.beginPath(); g.ellipse(0, r * 0.1, r * 0.3, r * 0.24, 0, 0, TAU); g.fill();
+  g.strokeStyle = '#5d4037'; g.lineWidth = r * 0.05; g.stroke();
+  for (const s of [-1, 1]) {
+    g.fillStyle = '#ffee58'; g.beginPath(); g.ellipse(s * r * 0.11, r * 0.07, r * 0.06, r * 0.045, s * 0.5, 0, TAU); g.fill();
+    g.fillStyle = '#d50000'; g.beginPath(); g.arc(s * r * 0.11, r * 0.07, r * 0.022, 0, TAU); g.fill();
+  }
+}
+function drawNest(e, alpha) {
+  const sp = getSprite('nest|' + e.r, e.r * 1.25, (g) => paintNest(g, e.r));
+  const cracked = e.mode === 'cracked';
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.rotate(Math.sin(e.t * 1.6) * 0.05 + (cracked ? Math.sin(e.t * 30) * 0.03 : 0));
+  const sq = 1 + e.hitS * 0.06;
+  ctx.scale(sq, 2 - sq);
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(sp.cv, -sp.half, -sp.half, sp.half * 2, sp.half * 2);
+  if (cracked) {
+    // סדקים ואור חם מבפנים: עכשיו אפשר לפגוע
+    ctx.strokeStyle = 'rgba(40,15,5,0.9)'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.6 + 0.4;
+      ctx.moveTo(Math.cos(a) * e.r * 0.2, Math.sin(a) * e.r * 0.2);
+      ctx.lineTo(Math.cos(a + 0.25) * e.r * 0.55, Math.sin(a + 0.25) * e.r * 0.55);
+      ctx.lineTo(Math.cos(a - 0.1) * e.r * 0.95, Math.sin(a - 0.1) * e.r * 0.95);
+    }
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow('#ff9a3c', 0, 0, e.r * (0.9 + 0.15 * Math.sin(animT * 9)), 0.55 * alpha);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (e.flash > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.arc(0, 0, e.r, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  if (e.bubble && e.mode !== 'enter') {
+    // הקליפה האטומה
+    const hit = e.blockT > 0 ? 1 : 0;
+    const R = e.r + 14 + Math.sin(animT * 3) * 2;
+    ctx.fillStyle = `rgba(255,238,120,${0.07 + hit * 0.16})`;
+    ctx.strokeStyle = hit ? '#ffffff' : 'rgba(255,238,120,0.85)'; ctx.lineWidth = 3 + hit * 2;
+    ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(e.x, e.y, R - 5, 3.5, 4.8); ctx.stroke();
+  }
+}
+
+// ---------------- מתחת לאדמה: תלולית עפר שזזה (חופרת / עריץ המנהרות) ----------------
+function drawMound(x, y, r, t) {
+  ctx.fillStyle = 'rgba(40,25,12,0.4)';
+  ctx.beginPath(); ctx.ellipse(x, y + 2, r * 1.25, r * 0.8, 0, 0, TAU); ctx.fill();
+  const sp = getSprite('mound|' + Math.round(r), r * 1.3, (g) => {
+    const mg = g.createRadialGradient(-r * 0.25, -r * 0.25, 1, 0, 0, r);
+    mg.addColorStop(0, '#b08d6e'); mg.addColorStop(0.6, '#7a5a40'); mg.addColorStop(1, '#4a3222');
+    g.fillStyle = mg;
+    g.beginPath();
+    for (let i = 0; i <= 12; i++) { const a = (i / 12) * TAU, w = r * (0.82 + 0.16 * hash(i % 12, r)); g.lineTo(Math.cos(a) * w, Math.sin(a) * w * 0.72); }
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(215,190,160,0.55)';
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc((hash(i, 3) - 0.5) * r * 1.1, (hash(i, 5) - 0.5) * r * 0.7, r * 0.09, 0, TAU); g.fill(); }
+    g.strokeStyle = 'rgba(30,18,8,0.7)'; g.lineWidth = Math.max(1, r * 0.06); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-r * 0.4, 0); g.lineTo(-r * 0.1, -r * 0.15); g.lineTo(r * 0.15, r * 0.05); g.lineTo(r * 0.45, -r * 0.1); g.stroke();
+  });
+  const j = Math.sin(t * 34) * 1.2;
+  ctx.drawImage(sp.cv, x - sp.half + j, y - sp.half, sp.half * 2, sp.half * 2);
+}
+function drawUnder(e) {
+  if (e.boss) {
+    drawMound(e.x, e.y, e.r * 0.9, e.t);
+    if (e.mode === 'eruptWarn') {
+      // כאן הוא עומד לפרוץ החוצה
+      const f = e.windup;
+      ctx.fillStyle = `rgba(255,60,30,${0.12 + 0.2 * f})`;
+      ctx.beginPath(); ctx.arc(e.x, e.y, ERUPT_R, 0, TAU); ctx.fill();
+      ctx.fillStyle = `rgba(255,90,40,${0.25 + 0.2 * f})`;
+      ctx.beginPath(); ctx.arc(e.x, e.y, ERUPT_R * f, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(255,60,40,${0.65 + 0.35 * Math.sin(animT * (12 + f * 22))})`; ctx.lineWidth = 3.5; ctx.setLineDash([12, 8]); ctx.lineDashOffset = animT * 50;
+      ctx.beginPath(); ctx.arc(e.x, e.y, ERUPT_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    } else if (e.mode === 'gnaw') {
+      const Hv = G.hive;
+      ctx.strokeStyle = `rgba(255,120,40,${0.45 + 0.45 * Math.sin(animT * 14)})`; ctx.lineWidth = 4; ctx.setLineDash([10, 7]); ctx.lineDashOffset = -animT * 40;
+      ctx.beginPath(); ctx.arc(Hv.x, Hv.y, Hv.r + 20, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
+    return;
+  }
+  drawMound(e.x, e.y, e.r * 0.95, e.t);
+  if (e.st === 'rise') {
+    ctx.strokeStyle = `rgba(255,70,40,${0.4 + e.windup * 0.55})`; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 5 + (1 - e.windup) * 12, 0, TAU); ctx.stroke();
+  }
+}
+function drawMines() {
+  for (const m of G.mines) {
+    const armed = m.t >= 0.4;
+    if (m.life < 2.5 && Math.floor(m.life * 8) % 2 === 0) continue;
+    const s = Math.min(1, m.t / 0.25);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath(); ctx.ellipse(m.x + 2, m.y + 7, 11 * s, 4 * s, 0, 0, TAU); ctx.fill();
+    const sp = getSprite('mine', 14, (g) => {
+      const hg = g.createRadialGradient(-3, -4, 1, 0, 0, 12);
+      hg.addColorStop(0, '#fff3b0'); hg.addColorStop(0.5, '#ffa000'); hg.addColorStop(1, '#8a4b00');
+      hexPath(0, 0, 11, g);
+      g.fillStyle = hg; g.fill();
+      g.strokeStyle = '#4a2b00'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#4a2b00';
+      for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i + Math.PI / 6; g.beginPath(); g.arc(Math.cos(a) * 11, Math.sin(a) * 11, 2, 0, TAU); g.fill(); }
+    });
+    ctx.drawImage(sp.cv, m.x - sp.half * s, m.y - sp.half * s, sp.half * 2 * s, sp.half * 2 * s);
+    if (armed && Math.sin(m.t * 9) > 0) {
+      ctx.fillStyle = '#ff3d00'; ctx.beginPath(); ctx.arc(m.x, m.y, 3, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter'; drawGlow('#ff6e40', m.x, m.y, 12, 0.6); ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+}
+// סמלי אימוג׳י מצוירים פעם אחת לתמונה שמורה (ציור טקסט בכל פריים איטי בטלפונים)
+function drawEmoji(ch, x, y, size) {
+  const sp = getSprite('emoji|' + ch + '|' + size, size * 0.85, (g) => {
+    g.font = size + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(ch, 0, size * 0.06);
+  });
+  ctx.drawImage(sp.cv, x - sp.half, y - sp.half, sp.half * 2, sp.half * 2);
 }
 
 // ---------------- כוורת ----------------
@@ -483,6 +716,22 @@ function paintFlora(g, f) {
       g.beginPath(); g.moveTo(0, 0); g.lineTo(l * 0.45, -s * 0.16); g.lineTo(l, 0); g.lineTo(l * 0.45, s * 0.16); g.closePath(); g.fill(); g.stroke();
       g.restore();
     }
+  } else if (f.kind === 'cactus') {
+    // קקטוס חבית מלמעלה: צלעות, קוצים ופרח קטן
+    const cg = g.createRadialGradient(-s * 0.25, -s * 0.25, 1, 0, 0, s * 0.9);
+    cg.addColorStop(0, shade(f.c, 0.35)); cg.addColorStop(1, shade(f.c, -0.35));
+    g.fillStyle = cg; g.beginPath(); g.arc(0, 0, s * 0.85, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(20,50,15,0.5)'; g.lineWidth = 1.2;
+    g.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; g.moveTo(Math.cos(a) * s * 0.2, Math.sin(a) * s * 0.2); g.lineTo(Math.cos(a) * s * 0.85, Math.sin(a) * s * 0.85); }
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,240,0.9)'; g.lineWidth = 1;
+    g.beginPath();
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + 0.2; g.moveTo(Math.cos(a) * s * 0.8, Math.sin(a) * s * 0.8); g.lineTo(Math.cos(a) * s * 1.08, Math.sin(a) * s * 1.08); }
+    g.stroke();
+    g.fillStyle = f.cc;
+    for (let p = 0; p < 5; p++) { const a = (p / 5) * TAU; g.beginPath(); g.arc(Math.cos(a) * s * 0.17, Math.sin(a) * s * 0.17, s * 0.15, 0, TAU); g.fill(); }
+    g.fillStyle = '#fff59d'; g.beginPath(); g.arc(0, 0, s * 0.1, 0, TAU); g.fill();
   } else if (f.kind === 'vent') {
     g.fillStyle = f.cc; g.strokeStyle = '#0f0907'; g.lineWidth = 2;
     g.beginPath();
@@ -513,7 +762,7 @@ function drawFlora(alpha) {
     const key = 'flora|' + f.kind + '|' + f.ci + '|' + f.n + '|' + Math.round(f.s);
     const fs = { s: Math.round(f.s), kind: f.kind, c: f.c, cc: f.cc, n: f.n, ph: f.ci };
     const sp = getSprite(key, fs.s * 2.6, (g) => paintFlora(g, fs));
-    const still = f.kind === 'mushroom' || f.kind === 'vent' || f.kind === 'crystal';
+    const still = f.kind === 'mushroom' || f.kind === 'vent' || f.kind === 'crystal' || f.kind === 'cactus';
     const sway = still ? 0 : Math.sin(animT * 1.4 + f.ph) * 0.18;
     ctx.save();
     ctx.translate(f.x + sway * f.s * 1.5, f.y);
@@ -525,6 +774,12 @@ function drawFlora(alpha) {
       drawGlow('#ff7a1a', f.x, f.y, f.s * (2 + 0.5 * Math.sin(animT * 2.2 + f.ph)), alpha * 0.5);
       ctx.globalAlpha = alpha;
       ctx.globalCompositeOperation = 'source-over';
+    } else if (env.theme.floraGlow) {
+      // פטריות זוהרות בחורשת הלילה
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(f.c, f.x, f.y, f.s * (1.9 + 0.3 * Math.sin(animT * 1.6 + f.ph)), alpha * 0.4);
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = 'source-over';
     } else if (f.kind === 'crystal') {
       const tw = Math.sin(animT * 2.5 + f.ph * 3);
       if (tw > 0.5) drawSparkle(f.x + f.s * 0.4, f.y - f.s * 0.5, 3 + tw * 3, (tw - 0.5) * 2 * alpha);
@@ -534,7 +789,7 @@ function drawFlora(alpha) {
 }
 
 function drawClouds(strength) {
-  if (strength <= 0.02 || quality.tier === 0) return;
+  if (strength <= 0.02 || quality.tier < 2) return;
   for (let i = 0; i < 3; i++) {
     const span = W + 700;
     const cx = ((animT * (14 + i * 5) + hash(i, 1) * span) % span) - 350;
@@ -600,16 +855,31 @@ function drawWeather(T, dark) {
     }
     ctx.fill();
   }
-  if (kind === 'embers') {
+  if (kind === 'embers' || kind === 'spores') {
+    // גיצים עולים (שממת הקיסר) או נבגים זוהרים שעולים לאט (חורשת הלילה)
+    const sporesK = kind === 'spores';
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 46 * dens; i++) {
-      const sp = 38 + hash(i, 1) * 60;
+    for (let i = 0; i < (sporesK ? 34 : 46) * dens; i++) {
+      const sp = (sporesK ? 14 : 38) + hash(i, 1) * (sporesK ? 22 : 60);
       const y = H + 15 - ((hash(i, 2) * (H + 30) + animT * sp) % (H + 30));
-      const x = ((hash(i, 3) * (W + 60) + Math.sin(animT * 1.1 + i * 2.3) * 30) % (W + 60)) - 30;
-      const fl = 0.45 + 0.55 * Math.sin(animT * 7 + i * 1.9);
-      drawGlow(i % 3 ? '#ff7a1a' : '#ffd166', x, y, 4 + hash(i, 5) * 5, 0.75 * fl);
+      const x = ((hash(i, 3) * (W + 60) + Math.sin(animT * (sporesK ? 0.6 : 1.1) + i * 2.3) * 30) % (W + 60)) - 30;
+      const fl = 0.45 + 0.55 * Math.sin(animT * (sporesK ? 2.2 : 7) + i * 1.9);
+      drawGlow(sporesK ? (i % 3 ? '#64ffda' : '#b388ff') : (i % 3 ? '#ff7a1a' : '#ffd166'), x, y, 4 + hash(i, 5) * 5, (sporesK ? 0.55 : 0.75) * fl);
     }
     ctx.globalCompositeOperation = 'source-over';
+  }
+  if (kind === 'dust') {
+    // חול שנישא ברוח
+    ctx.strokeStyle = 'rgba(255,238,200,0.24)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 64 * dens; i++) {
+      const sp = 240 + hash(i, 1) * 260;
+      const x = ((hash(i, 2) * (W + 200) + animT * sp) % (W + 200)) - 100;
+      const y = hash(i, 3) * H + Math.sin(animT * 0.8 + i) * 14;
+      const len = 16 + hash(i, 4) * 42;
+      ctx.moveTo(x, y); ctx.lineTo(x + len, y + 2);
+    }
+    ctx.stroke();
   }
   if (kind === 'rain') {
     const n = Math.floor(110 * dens);
@@ -636,12 +906,13 @@ function drawWeather(T, dark) {
 // --- תאורת לילה: שכבת חושך עם "חורים" של אור ---
 let lightCv = null, lightCtx = null;
 function drawLighting(dark) {
-  const lw = Math.ceil(canvas.width / 2), lh = Math.ceil(canvas.height / 2);
+  const div = quality.tier >= 2 ? 2 : 3; // בדרגה הבינונית שכבת האור קטנה יותר
+  const lw = Math.ceil(canvas.width / div), lh = Math.ceil(canvas.height / div);
   if (!lightCv || lightCv.width !== lw || lightCv.height !== lh) {
     lightCv = document.createElement('canvas'); lightCv.width = lw; lightCv.height = lh;
     lightCtx = lightCv.getContext('2d');
   }
-  const L = lightCtx, k2 = (scale * dpr) / 2;
+  const L = lightCtx, k2 = (scale * dpr) / div;
   L.setTransform(1, 0, 0, 1, 0, 0);
   L.globalCompositeOperation = 'source-over';
   L.globalAlpha = 1;
@@ -657,7 +928,7 @@ function drawLighting(dark) {
     hole(Hv.x, Hv.y, 290 + Math.sin(animT * 2) * 8, 1);
     hole(P.x, P.y, 200, 1);
     for (const h of G.helpers) hole(h.x, h.y, 80, 0.7);
-    for (let i = 0; i < G.stingers.length && i < 40; i++) hole(G.stingers[i].x, G.stingers[i].y, 44, 0.6);
+    if (quality.tier > 0) for (let i = 0; i < G.stingers.length && i < 40; i++) hole(G.stingers[i].x, G.stingers[i].y, 44, 0.6);
     for (let i = 0; i < G.shots.length && i < 60; i++) hole(G.shots[i].x, G.shots[i].y, 52, 0.7);
     for (const p of G.pickups) hole(p.x, p.y, p.kind === 'honey' ? 34 : 62, 0.6);
     for (const r of G.rings) hole(r.x, r.y, r.r + 60, 0.9);
@@ -665,12 +936,12 @@ function drawLighting(dark) {
     for (const e of G.enemies) {
       if (e.boss) { hole(e.x, e.y, e.r * 3, 0.7); if (e.beam && e.beam.on) for (let d = 60; d < e.beam.len; d += 70) hole(e.x + Math.cos(e.beamA) * d, e.y + Math.sin(e.beamA) * d, 80, 0.8); }
       else if (e.def.bomb) hole(e.x, e.y, 54, 0.4 + 0.3 * Math.sin(e.t * 14));
-      else if (e.elite || e.type === 'nurse' || e.type === 'clone') hole(e.x, e.y, 60, 0.5);
+      else if (e.elite || e.type === 'nurse' || e.type === 'clone' || e.type === 'warden' || e.type === 'lancer') hole(e.x, e.y, 60, 0.5);
     }
   } else {
     hole(W / 2, H / 2, 320, 1);
   }
-  if (env.theme.flora === 'vent' || env.theme.flora === 'crystal') for (const f of flora) hole(f.x, f.y, f.s * 4.5, 0.55);
+  if (env.theme.flora === 'vent' || env.theme.flora === 'crystal' || env.theme.floraGlow) for (const f of flora) hole(f.x, f.y, f.s * 4.5, 0.55);
   L.globalAlpha = 1;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(lightCv, 0, 0, canvas.width, canvas.height);
@@ -734,11 +1005,10 @@ function drawPickups() {
       if (tw > 0.3) drawSparkle(p.x + 4, py - 5, 3 + tw * 2, tw);
     } else if (p.kind === 'heart') {
       drawGlow('#ff7896', p.x, py, 22 + Math.sin(p.t * 6) * 3, 0.55);
-      ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('❤️', p.x, py);
+      drawEmoji('❤️', p.x, py, 20);
     } else {
-      const pc = { rapid: '#ffd54f', shield: '#4dd0e1', freeze: '#bbdefb' }[p.kind];
-      const pi = { rapid: '⚡', shield: '🛡️', freeze: '❄️' }[p.kind];
+      const info = POWER_INFO[p.kind] || POWER_INFO.rapid;
+      const pc = info.color, pi = info.icon;
       // קרניים מסתובבות
       ctx.save(); ctx.translate(p.x, py); ctx.rotate(p.t * 1.5);
       ctx.fillStyle = hexA(pc, 0.3);
@@ -751,8 +1021,7 @@ function drawPickups() {
         g.beginPath(); g.arc(0, 0, 14, 0, TAU); g.fill(); g.stroke();
       });
       ctx.drawImage(sp.cv, p.x - sp.half, py - sp.half, sp.half * 2, sp.half * 2);
-      ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(pi, p.x, py + 1);
+      drawEmoji(pi, p.x, py + 1, 16);
     }
   }
 }
@@ -789,9 +1058,11 @@ function drawEnemies() {
   const frozen = G.buffs.freeze > 0;
   for (const e of G.enemies) {
     const c = e.def;
+    if (e.under) { drawUnder(e); continue; }
     const appear = e.spawnT > 0 ? clamp(1 - e.spawnT / 0.4, 0, 1) : 1;
     let alpha = appear * (e.fade == null ? 1 : e.fade);
     if (e.type === 'clone') alpha *= 0.6;
+    else if (e.type === 'phantom') alpha *= e.ga;
     if (alpha <= 0.02) continue;
     const bob = e.boss ? 0 : Math.sin(e.t * 5 + e.seed) * 1.6;
     const ex = e.x, ey = e.y + bob;
@@ -829,6 +1100,26 @@ function drawEnemies() {
       ctx.beginPath(); ctx.arc(ex, ey, e.r + 7, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     }
     if (e.type === 'nurse') drawGlow('#6dff96', ex, ey, e.r * 2.2, 0.35 * alpha);
+    else if (e.type === 'drummer') {
+      drawGlow('#ff7043', ex, ey, e.r * 2.2, 0.3 * alpha);
+      if (e.beat > 0) { // פעימת התוף מתפשטת
+        const f = 1 - e.beat / 0.3;
+        ctx.strokeStyle = `rgba(255,110,60,${(0.55 * (1 - f)).toFixed(2)})`; ctx.lineWidth = 4 * (1 - f) + 1;
+        ctx.beginPath(); ctx.arc(ex, ey, 30 + 160 * f, 0, TAU); ctx.stroke();
+      }
+    } else if (e.type === 'warden' && G.boss) {
+      // חוט אור שקושר את השומר לקן
+      ctx.strokeStyle = 'rgba(255,238,88,0.4)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(G.boss.x, G.boss.y); ctx.lineTo(ex, ey); ctx.stroke();
+      drawGlow('#ffee58', ex, ey, e.r * 2, 0.35 * alpha);
+    } else if (e.type === 'lancer' && e.st === 'aim') {
+      // קו הכיוון של הרומח: דק ועוקב, ואז עבה ונעול רגע לפני הירי
+      const locked = e.stT >= 0.75;
+      ctx.strokeStyle = locked ? `rgba(255,70,70,${0.75 + 0.25 * Math.sin(animT * 40)})` : `rgba(255,90,90,${0.2 + 0.3 * e.windup})`;
+      ctx.lineWidth = locked ? 4 : 1.6;
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(e.la) * 1100, ey + Math.sin(e.la) * 1100); ctx.stroke();
+    }
+    if (e.fury > 0 && !e.boss) drawGlow('#ff3d00', ex, ey, e.r * 1.9, 0.32 * alpha);
     // צל (החרק מרחף מעל הקרקע)
     ctx.fillStyle = `rgba(0,0,0,${0.2 * alpha})`;
     ctx.beginPath(); ctx.ellipse(e.x + 5, e.y + e.r * 0.9, e.r * 0.9, e.r * 0.36, 0, 0, TAU); ctx.fill();
@@ -847,7 +1138,8 @@ function drawEnemies() {
     const es = e.elite ? e.r / e.def.r : e.type === 'clone' ? e.r / BOSSES.emperor.r : 1;
     const baseR = e.type === 'clone' ? BOSSES.emperor.r : r;
     const cc = e.type === 'clone' ? BOSSES.emperor : c;
-    drawInsect(ex - (e.st === 'aim' ? Math.cos(e.ang) * wind * 5 : 0), ey - (e.st === 'aim' ? Math.sin(e.ang) * wind * 5 : 0), e.ang, baseR, cc, e.t,
+    if (e.kind === 'nest') drawNest(e, alpha);
+    else drawInsect(ex - (e.st === 'aim' ? Math.cos(e.ang) * wind * 5 : 0), ey - (e.st === 'aim' ? Math.sin(e.ang) * wind * 5 : 0), e.ang, baseR, cc, e.t,
       enemyOpts(e, { flash: e.flash > 0, alpha, sx: grow * es * sq * (1 - wind * 0.08), sy: grow * es * (2 - sq) * (1 + wind * 0.12) }));
     if (c.bomb) {
       const rate = 10 + Math.min(1, e.age / 9) * 14;
@@ -858,11 +1150,11 @@ function drawEnemies() {
       drawGlow('#ffb347', ex - Math.cos(e.ang) * e.r * 1.6 + Math.sin(e.ang) * e.r * 0.35, ey - Math.sin(e.ang) * e.r * 1.6 - Math.cos(e.ang) * e.r * 0.35, 5 + 3 * Math.sin(e.t * 30), 0.9);
       ctx.globalCompositeOperation = 'source-over';
     }
-    if (e.st === 'aim' || (e.type === 'brute' && wind > 0)) {
-      // אזהרה לפני זינוק/מהלומה
+    if (e.st === 'aim' || e.st === 'appear' || (e.type === 'brute' && wind > 0)) {
+      // אזהרה לפני זינוק/מהלומה/ירי
       ctx.strokeStyle = `rgba(255,50,30,${0.35 + wind * 0.6})`; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(ex, ey, e.r + 4 + (1 - wind) * 10, 0, TAU); ctx.stroke();
-      if (e.st === 'aim') { ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ff5340'; ctx.fillText('!', ex, ey - e.r - 12); }
+      if (e.st === 'aim' || e.st === 'appear') { ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ff5340'; ctx.fillText('!', ex, ey - e.r - 12); }
     }
     if (e.rage) drawGlow('#ff3d00', ex, ey, e.r * 1.8, 0.35 + 0.15 * Math.sin(e.t * 12));
     if (e.type === 'guard') drawShield(e, e.r * 1.55, 4);
@@ -874,7 +1166,7 @@ function drawEnemies() {
     }
     if (e.poison > 0) { ctx.strokeStyle = 'rgba(140,220,70,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, ey, e.r * 1.05, e.t * 3, e.t * 3 + 4); ctx.stroke(); }
     if (e.stun > 0 || e.stagger) drawStars(ex, ey - e.r - 8, e.r * 0.8, e.t);
-    if (!e.boss && e.hp < e.maxHp && e.type !== 'clone') {
+    if (!e.boss && e.hp < e.maxHp && e.type !== 'clone' && !e.ghost) {
       const w = e.r * 1.8;
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(ex - w / 2 - 1, ey - e.r - 11, w + 2, 6);
       ctx.fillStyle = e.elite ? '#ffd54f' : '#ff5252'; ctx.fillRect(ex - w / 2, ey - e.r - 10, w * Math.max(0, e.hp / e.maxHp), 4);
@@ -905,11 +1197,12 @@ function drawBeams() {
 function drawMarks() {
   for (const m of G.marks) {
     const f = clamp(m.t / m.delay, 0, 1);
-    ctx.fillStyle = `rgba(255,40,30,${0.1 + 0.18 * f})`;
+    const mc = m.color || '255,60,40';
+    ctx.fillStyle = `rgba(${mc},${0.1 + 0.18 * f})`;
     ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill();
-    ctx.fillStyle = `rgba(255,70,40,${0.25 + 0.2 * f})`;
+    ctx.fillStyle = `rgba(${mc},${0.25 + 0.2 * f})`;
     ctx.beginPath(); ctx.arc(m.x, m.y, m.r * f, 0, TAU); ctx.fill();
-    ctx.strokeStyle = `rgba(255,60,40,${0.6 + 0.4 * Math.sin(animT * (10 + f * 20))})`; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = animT * 40;
+    ctx.strokeStyle = `rgba(${mc},${0.6 + 0.4 * Math.sin(animT * (10 + f * 20))})`; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = animT * 40;
     ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(m.x - 12, m.y); ctx.lineTo(m.x + 12, m.y); ctx.moveTo(m.x, m.y - 12); ctx.lineTo(m.x, m.y + 12); ctx.stroke();
@@ -924,6 +1217,14 @@ function drawArcs() {
       ctx.strokeStyle = `rgba(110,255,150,${0.7 * f})`; ctx.lineWidth = 3;
       const mx = (a.x1 + a.x2) / 2, my = (a.y1 + a.y2) / 2 - 24;
       ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.quadraticCurveTo(mx, my, a.x2, a.y2); ctx.stroke();
+    } else if (a.kind === 'lance') {
+      // רומח אור: הבזק רחב שמתכווץ
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(80,255,220,${0.5 * f})`; ctx.lineWidth = 16 * f + 2;
+      ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(a.x2, a.y2); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = `rgba(255,255,255,${f})`; ctx.lineWidth = 4 * f + 0.5;
+      ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(a.x2, a.y2); ctx.stroke();
     } else {
       // ברק מזוגזג
       const dx = a.x2 - a.x1, dy = a.y2 - a.y1, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
@@ -940,7 +1241,22 @@ function drawArcs() {
 }
 
 // ---------------- הציור הראשי ----------------
-function draw() {
+// מסגרת אדומה רכה (פגיעה / סכנה): מצוירת פעם אחת לתמונה קטנה ונמתחת על המסך
+let vignetteCv = null;
+function drawVignette(alpha, cw, ch) {
+  if (!vignetteCv) {
+    vignetteCv = document.createElement('canvas'); vignetteCv.width = vignetteCv.height = 128;
+    const g = vignetteCv.getContext('2d');
+    const vg = g.createRadialGradient(64, 64, 34, 64, 64, 92);
+    vg.addColorStop(0, 'rgba(255,0,0,0)'); vg.addColorStop(1, 'rgba(255,20,20,1)');
+    g.fillStyle = vg; g.fillRect(0, 0, 128, 128);
+  }
+  ctx.globalAlpha = Math.min(0.6, alpha);
+  ctx.drawImage(vignetteCv, 0, 0, cw, ch);
+  ctx.globalAlpha = 1;
+}
+
+function draw(dt) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   const cw = canvas.width, ch = canvas.height;
@@ -954,15 +1270,14 @@ function draw() {
     ctx.drawImage(bgGlow, 0, 0, cw, ch);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
-  const tn = env.tint;
-  if (tn[3] > 0.005) {
-    ctx.fillStyle = `rgba(${tn[0] | 0},${tn[1] | 0},${tn[2] | 0},${tn[3].toFixed(3)})`;
-    ctx.fillRect(0, 0, cw, ch);
-  }
   const k = scale * dpr;
+  // רעידת מסך חלקה (גלים מהירים במקום קפיצות אקראיות) + "אגרוף מצלמה" – זום קטן סביב מרכז המסך
   const sh = settings.shake ? shake : 0;
-  const sx = sh ? rand(-sh, sh) * k * 0.5 : 0, sy = sh ? rand(-sh, sh) * k * 0.5 : 0;
-  const world = () => ctx.setTransform(k, 0, 0, k, sx, sy);
+  const sx = sh ? (Math.sin(animT * 71) + Math.sin(animT * 113 + 1.3) * 0.5) * sh * k * 0.42 : 0;
+  const sy = sh ? (Math.cos(animT * 83 + 0.7) + Math.sin(animT * 127) * 0.5) * sh * k * 0.42 : 0;
+  const zoom = settings.shake && camPunch > 0 ? 1 + camPunch : 1;
+  const kz = k * zoom, ox = sx - (zoom - 1) * cw / 2, oy = sy - (zoom - 1) * ch / 2;
+  const world = () => ctx.setTransform(kz, 0, 0, kz, ox, oy);
   world();
   const dark = env.dark;
   const T = env.theme;
@@ -972,9 +1287,8 @@ function draw() {
   drawClouds((T.clouds || 0) * (1 - Math.min(1, dark * 2.5)));
 
   if (!G) {
-    // סצנת רקע לתפריט
-    drawHive(menuHive, null);
-    drawMenuBees();
+    // סצנת רקע חיה לתפריט ולמסך הפתיחה
+    drawMenuScene(dt || 0);
     drawWeather(T, dark);
     return;
   }
@@ -982,6 +1296,7 @@ function draw() {
 
   drawMarks();
   drawHive(G.hive, S);
+  if (G.mines.length) drawMines();
   drawPickups();
 
   // טבעות (גל זמזום ופיצוצים)
@@ -999,6 +1314,14 @@ function draw() {
   for (const c of G.corpses) {
     const f = c.life / c.max;
     const isClone = c.type === 'clone';
+    if (c.kind === 'nest') { // הקן מתפרק: מתכווץ ונעלם
+      const sp = getSprite('nest|' + c.def.r, c.def.r * 1.25, (g) => paintNest(g, c.def.r));
+      const s = 0.4 + 0.6 * f;
+      ctx.globalAlpha = f;
+      ctx.drawImage(sp.cv, c.x - sp.half * s, c.y - sp.half * s, sp.half * 2 * s, sp.half * 2 * s);
+      ctx.globalAlpha = 1;
+      continue;
+    }
     drawInsect(c.x, c.y, c.ang, isClone ? BOSSES.emperor.r : c.def.r, isClone ? BOSSES.emperor : c.def, 0,
       enemyOpts(c, { alpha: f * (isClone ? 0.5 : 1), sx: (0.55 + 0.45 * f) * (c.r / (isClone ? BOSSES.emperor.r : c.def.r)) }));
   }
@@ -1032,25 +1355,47 @@ function draw() {
     ctx.beginPath(); ctx.arc(s.x - 2, s.y - 2, s.r * 0.35, 0, TAU); ctx.fill();
   }
 
-  // עוקצים – שובל זוהר (הצבע לפי השדרוגים)
-  ctx.lineCap = 'round';
-  const tip = S.venom ? '190,255,120' : S.frost ? '170,225,255' : S.chain ? '200,220,255' : '255,255,225';
-  const tail = S.venom ? '150,230,80' : S.frost ? '120,200,255' : '255,235,130';
-  for (const s of G.stingers) {
-    const len = s.small ? 16 : 26;
-    const tx = s.x - Math.cos(s.ang) * len, ty = s.y - Math.sin(s.ang) * len;
-    const pl = s.p;
-    const lg = ctx.createLinearGradient(tx, ty, s.x, s.y);
-    lg.addColorStop(0, `rgba(${pl ? tail : '255,235,130'},0)`); lg.addColorStop(1, `rgba(${pl ? tip : '255,255,225'},0.95)`);
-    ctx.strokeStyle = lg; ctx.lineWidth = s.small ? 2.5 : 3.8;
-    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(s.x, s.y); ctx.stroke();
+  // עוקצים – שובל זוהר (הצבע לפי השדרוגים). מצוירים בקבוצות: כל שכבה במשיכת קו אחת, בלי מעבר צבע לכל עוקץ
+  if (G.stingers.length) {
+    ctx.lineCap = 'round';
+    const tip = S.venom ? '190,255,120' : S.frost ? '170,225,255' : S.chain ? '200,220,255' : '255,255,225';
+    const tail = S.venom ? '150,230,80' : S.frost ? '120,200,255' : '255,235,130';
+    // pass 0: עוקצי השחקנית · pass 1: דבורות עזר והכוורת
+    for (let pass = 0; pass < 2; pass++) {
+      let any = false;
+      // שובל ארוך ושקוף
+      ctx.beginPath();
+      for (const s of G.stingers) {
+        if ((s.p ? 0 : 1) !== pass) continue;
+        any = true;
+        const len = s.big ? 40 : s.small ? 16 : 26, c = Math.cos(s.ang), sn = Math.sin(s.ang);
+        ctx.moveTo(s.x - c * len, s.y - sn * len); ctx.lineTo(s.x, s.y);
+      }
+      if (!any) continue;
+      ctx.strokeStyle = `rgba(${pass ? '255,235,130' : tail},0.3)`; ctx.lineWidth = pass ? 2.2 : S.giant ? 6.5 : 3.4;
+      ctx.stroke();
+      // חוד קצר ובהיר
+      ctx.beginPath();
+      for (const s of G.stingers) {
+        if ((s.p ? 0 : 1) !== pass) continue;
+        const len = s.big ? 18 : s.small ? 7 : 11, c = Math.cos(s.ang), sn = Math.sin(s.ang);
+        ctx.moveTo(s.x - c * len, s.y - sn * len); ctx.lineTo(s.x, s.y);
+      }
+      ctx.strokeStyle = `rgba(${pass ? '255,255,225' : tip},0.95)`; ctx.lineWidth = pass ? 2.5 : S.giant ? 7 : 3.8;
+      ctx.stroke();
+    }
     ctx.fillStyle = '#3b2400';
-    ctx.beginPath(); ctx.arc(s.x, s.y, 1.8, 0, TAU); ctx.fill();
-  }
-  if (quality.tier > 0) {
-    ctx.globalCompositeOperation = 'lighter';
-    for (const s of G.stingers) drawGlow('#fff096', s.x, s.y, s.small ? 7 : 11, 0.45);
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.beginPath();
+    for (const s of G.stingers) { const r = s.big ? 3 : 1.8; ctx.moveTo(s.x + r, s.y); ctx.arc(s.x, s.y, r, 0, TAU); }
+    ctx.fill();
+    if (quality.tier > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      const gs = glowSprite('#fff096').cv;
+      ctx.globalAlpha = 0.45;
+      for (const s of G.stingers) { const r = s.big ? 17 : s.small ? 7 : 11; ctx.drawImage(gs, s.x - r, s.y - r, r * 2, r * 2); }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
   }
 
   drawArcs();
@@ -1092,7 +1437,24 @@ function draw() {
       ctx.beginPath(); ctx.ellipse(P.x + 5, P.y + 15, 12, 5, 0, 0, TAU); ctx.fill();
       const dashing = P.dashT > 0;
       const hov = Math.sin(animT * 6) * 1.2;
-      drawInsect(P.x, P.y + hov, dashing ? Math.atan2(P.dvy, P.dvx) : P.ang, 16, BEE_COLORS, animT, { fuzzy: true, key: 'bee', sx: dashing ? 1.25 : 1, sy: dashing ? 0.85 : 1 });
+      drawInsect(P.x, P.y + hov, dashing ? Math.atan2(P.dvy, P.dvx) : P.da, 16, BEE_COLORS, animT, { fuzzy: true, key: 'bee', sx: dashing ? 1.25 : 1, sy: dashing ? 0.85 : 1 });
+    }
+    if (P.steadyOn && state === 'playing') {
+      // כיוון יציב: כוונת קטנה מסתובבת
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.6;
+      for (let i = 0; i < 3; i++) { const a = -animT * 2 + i * (TAU / 3); ctx.beginPath(); ctx.arc(P.x, P.y, 30, a, a + 0.7); ctx.stroke(); }
+    }
+    if (P.bubble) {
+      // בועת שעווה: סופגת את המכה הבאה
+      ctx.fillStyle = 'rgba(255,248,225,0.14)'; ctx.strokeStyle = `rgba(255,248,225,${0.7 + 0.2 * Math.sin(animT * 4)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(P.x, P.y, 24 + Math.sin(animT * 3) * 1.2, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(P.x, P.y, 20, 3.7, 4.6); ctx.stroke();
+    }
+    if (G.slowT > 0) {
+      // צוף איטי: טבעת זמן שמתכווצת
+      ctx.strokeStyle = 'rgba(170,220,255,0.7)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(P.x, P.y, 34, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(G.slowT / 1.5, 0, 1)); ctx.stroke();
     }
     if (G.buffs.rapid > 0) {
       ctx.strokeStyle = `rgba(255,220,80,${0.5 + 0.3 * Math.sin(animT * 20)})`; ctx.lineWidth = 2;
@@ -1138,21 +1500,23 @@ function draw() {
   // חושך ותאורה בנופי הלילה
   const flash = Math.max(0, env.flash);
   if (dark > 0.02) {
-    drawLighting(dark * (1 - Math.min(1, flash)));
-    world();
-    // אור חם מהכוורת
+    if (quality.tier > 0) {
+      drawLighting(dark * (1 - Math.min(1, flash)));
+      world();
+    }
+    // אור חם מהכוורת (בדרגה הנמוכה החושך כבר צבוע ברקע, ומוסיפים רק את האור הזה ואור קטן סביב הדבורה)
     ctx.globalCompositeOperation = 'lighter';
-    drawGlow('#ffb446', G.hive.x, G.hive.y, 230, 0.5 * dark);
+    drawGlow('#ffb446', G.hive.x, G.hive.y, quality.tier > 0 ? 230 : 170, 0.5 * dark);
+    if (quality.tier === 0) drawGlow('#fff0b0', P.x, P.y, 90, 0.4 * dark);
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  // טקסט צף
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // טקסט צף – כל טקסט מצויר פעם אחת לתמונה שמורה (ציור טקסט בכל פריים איטי), עם קפיצה קטנה בהופעה
   for (const f of G.floaters) {
-    ctx.font = `bold ${f.size || 16}px sans-serif`;
+    const tp = textSprite(f.text, f.size || 16, f.color);
+    const age = 0.9 - f.life, pop = age < 0.12 ? 0.6 + (age / 0.12) * 0.55 : age < 0.2 ? 1.15 - ((age - 0.12) / 0.08) * 0.15 : 1;
     ctx.globalAlpha = Math.min(1, f.life * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText(f.text, f.x + 1, f.y + 1.5);
-    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+    ctx.drawImage(tp.cv, f.x - tp.w * pop / 2, f.y - tp.h * pop / 2, tp.w * pop, tp.h * pop);
   }
   ctx.globalAlpha = 1;
 
@@ -1175,29 +1539,91 @@ function draw() {
   const hiveLow = G.hive.hp / G.hive.maxHp < 0.3 && state === 'playing' ? 0.22 + 0.12 * Math.sin(animT * 6) : 0;
   const beeLow = P.hp / S.maxHp < 0.3 && state === 'playing' ? 0.16 + 0.1 * Math.sin(animT * 8) : 0;
   const va = Math.max(Math.max(0, G.hurtFlash) * 1.4, hiveLow, beeLow);
-  if (va > 0.01) {
-    const vg = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.3, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
-    vg.addColorStop(0, 'rgba(255,0,0,0)');
-    vg.addColorStop(1, `rgba(255,20,20,${Math.min(0.6, va).toFixed(2)})`);
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, cw, ch);
-  }
-  // הילוך איטי כשבוס נופל: הבזק לבן קצר
-  if (slowMo > 0.8) { ctx.fillStyle = `rgba(255,255,255,${((slowMo - 0.8) * 2).toFixed(2)})`; ctx.fillRect(0, 0, cw, ch); }
+  if (va > 0.01) drawVignette(va, cw, ch);
+  // צוף איטי / קיפאון: גוון כחלחל עדין על כל המסך
+  if (G.slowT > 0 && state === 'playing') { ctx.fillStyle = `rgba(120,180,255,${(0.1 * Math.min(1, G.slowT * 3)).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch); }
+  // הבזק מסך (פיצוץ גדול, נפילת בוס, שלב הושלם)
+  if (screenFlash > 0.01 && settings.flash) { ctx.fillStyle = `rgba(${screenFlashCol},${Math.min(0.7, screenFlash).toFixed(3)})`; ctx.fillRect(0, 0, cw, ch); }
 }
 
-// סצנת התפריט: כוורת במרכז ודבורים וצרעות שחגות סביבה
+// ---------------- סצנת התפריט ומסך הפתיחה: כוורת חיה – דבורים מפטרלות, צרעות מתקרבות ונעקצות ----------------
 const menuHive = { x: 0, y: 0, r: 46, hp: 1, maxHp: 1, hitT: 0 };
-const menuBees = Array.from({ length: 7 }, (_, i) => ({ a: (i / 7) * TAU, r: rand(150, 320), s: rand(0.3, 0.7) * (i % 2 ? 1 : -1), wasp: i % 3 === 0 }));
-function drawMenuBees() {
-  menuHive.x = W / 2; menuHive.y = H / 2;
-  menuBees.forEach((b) => {
-    b.a += b.s * 0.016;
-    const x = W / 2 + Math.cos(b.a) * b.r * (W / H > 1 ? 1.6 : 0.9);
-    const y = H / 2 + Math.sin(b.a) * b.r;
-    const ang = b.a + (b.s > 0 ? Math.PI / 2 : -Math.PI / 2);
+const menuScene = { bees: [], wasps: [], shots: [], fx: [], next: 1.2 };
+for (let i = 0; i < 6; i++) menuScene.bees.push({ x: Math.cos(i) * 120, y: Math.sin(i) * 120, vx: 0, vy: 0, a: (i / 6) * TAU, r: 95 + (i % 3) * 38, dir: i % 2 ? 1 : -1, cd: rand(0, 0.5), ang: 0 });
+function drawMenuScene(dt) {
+  const M = menuScene, cx = W / 2, cy = H / 2;
+  menuHive.x = cx; menuHive.y = cy;
+  const reach = Math.hypot(W, H) / 2 + 60;
+  // צרעה חדשה מדי כמה שניות, מכיוון אקראי
+  M.next -= dt;
+  if (M.next <= 0 && M.wasps.length < 3) {
+    M.next = rand(2.2, 4.5);
+    const a = Math.random() * TAU;
+    M.wasps.push({ x: Math.cos(a) * reach, y: Math.sin(a) * reach, hp: 3, t: rand(0, 9), flash: 0, kind: Math.random() < 0.3 ? 'hornet' : 'wasp', ang: a + Math.PI });
+  }
+  for (const w of M.wasps) {
+    w.t += dt; if (w.flash > 0) w.flash -= dt;
+    const d = Math.hypot(w.x, w.y) || 1;
+    const wob = Math.sin(w.t * 3) * 0.5;
+    const ux = -w.x / d, uy = -w.y / d;
+    const sp = d > 78 ? 62 : 0;
+    w.x += (ux - uy * wob) * sp * dt; w.y += (uy + ux * wob) * sp * dt;
+    w.ang = Math.atan2(uy + ux * wob, ux - uy * wob);
+  }
+  // דבורים: מפטרלות במעגל, ורודפות אחרי הצרעה הקרובה
+  for (const b of M.bees) {
+    b.a += dt * 0.7 * b.dir; b.cd -= dt;
+    let tx = Math.cos(b.a) * b.r, ty = Math.sin(b.a) * b.r * 0.8, tg = null, bd = 300 * 300;
+    for (const w of M.wasps) { const d2 = (w.x - b.x) ** 2 + (w.y - b.y) ** 2; if (d2 < bd && Math.hypot(w.x, w.y) < reach - 80) { bd = d2; tg = w; } }
+    if (tg) {
+      const d = Math.sqrt(bd) || 1;
+      tx = tg.x - ((tg.x - b.x) / d) * 110; ty = tg.y - ((tg.y - b.y) / d) * 110;
+      b.ang = Math.atan2(tg.y - b.y, tg.x - b.x);
+      if (d < 190 && b.cd <= 0) {
+        b.cd = 0.42;
+        M.shots.push({ x: b.x, y: b.y, vx: Math.cos(b.ang) * 520, vy: Math.sin(b.ang) * 520, life: 0.6 });
+      }
+    }
+    b.vx += ((tx - b.x) * 3.2 - b.vx * 2.6) * dt; b.vy += ((ty - b.y) * 3.2 - b.vy * 2.6) * dt;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (!tg && Math.hypot(b.vx, b.vy) > 8) b.ang = Math.atan2(b.vy, b.vx);
+  }
+  for (const s of M.shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+    for (const w of M.wasps) {
+      if (w.hp > 0 && (w.x - s.x) ** 2 + (w.y - s.y) ** 2 < 17 * 17) {
+        s.life = 0; w.hp--; w.flash = 0.1;
+        for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; M.fx.push({ x: s.x, y: s.y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, life: 0.3, max: 0.3, r: 2, c: '#fff3b0' }); }
+        if (w.hp <= 0) for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, v = rand(50, 190); M.fx.push({ x: w.x, y: w.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.35, 0.7), max: 0.7, r: rand(2, 4), c: i % 3 ? '#f2b705' : '#fff3b0' }); }
+        break;
+      }
+    }
+  }
+  for (const f of M.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.93; f.vy *= 0.93; f.life -= dt; }
+  compact(M.shots, (s) => s.life > 0);
+  compact(M.wasps, (w) => w.hp > 0);
+  compact(M.fx, (f) => f.life > 0);
+  if (M.fx.length > 120) M.fx.length = 120;
+
+  // ציור
+  drawHive(menuHive, null);
+  for (const f of M.fx) { ctx.globalAlpha = Math.max(0, f.life / f.max); ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(cx + f.x, cy + f.y, f.r, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  for (const w of M.wasps) {
+    const x = cx + w.x, y = cy + w.y;
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     ctx.beginPath(); ctx.ellipse(x + 5, y + 14, 11, 4.5, 0, 0, TAU); ctx.fill();
-    if (b.wasp) drawInsect(x, y, ang, 15, ETYPES.wasp, animT + b.a, { wasp: true, kind: 'wasp', key: 'wasp' });
-    else drawInsect(x, y, ang, 13, BEE_COLORS, animT + b.a, { fuzzy: true, key: 'bee' });
-  });
+    const def = ETYPES[w.kind];
+    drawInsect(x, y, w.ang, def.r, def, animT + w.t, { wasp: true, kind: w.kind, key: w.kind, flash: w.flash > 0 });
+  }
+  ctx.strokeStyle = 'rgba(255,255,225,0.95)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const s of M.shots) { const l = Math.hypot(s.vx, s.vy) || 1; ctx.moveTo(cx + s.x - (s.vx / l) * 18, cy + s.y - (s.vy / l) * 18); ctx.lineTo(cx + s.x, cy + s.y); }
+  ctx.stroke();
+  for (const b of M.bees) {
+    const x = cx + b.x, y = cy + b.y;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(x + 5, y + 14, 11, 4.5, 0, 0, TAU); ctx.fill();
+    drawInsect(x, y, b.ang, 14, BEE_COLORS, animT + b.a, { fuzzy: true, key: 'bee' });
+  }
 }

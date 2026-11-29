@@ -11,24 +11,44 @@ let PARTICLE_CAP = 650;
 let lastVw = 0, lastVh = 0; // גודל החלון בפעם האחרונה שהתאמנו את הקנבס
 
 // ---------------- איכות גרפיקה ----------------
-// tier: 2 גבוהה · 1 בינונית · 0 נמוכה. במצב אוטומטי יורדים דרגה כשהמכשיר לא עומד בקצב
-const quality = { tier: 2, acc: 0, n: 0, strikes: 0 };
+// tier: 2 גבוהה · 1 בינונית · 0 נמוכה. במצב אוטומטי יורדים דרגה כשהמכשיר לא עומד בקצב,
+// והדרגה שנמצאה נזכרת לפעם הבאה (כדי שטלפון חלש לא יגמגם שוב בכל פתיחה של המשחק)
+const AUTO_TIER_KEY = 'hiveKeeper.autoTier';
+const quality = { tier: 2, acc: 0, n: 0, slow: 0, strikes: 0 };
+{
+  const saved = store.get(AUTO_TIER_KEY, null);
+  if (saved && typeof saved === 'object' && (saved.t === 0 || saved.t === 1 || saved.t === 2)) {
+    quality.tier = saved.t;
+    // אחת לכמה פתיחות מנסים שוב דרגה אחת למעלה – אולי המכשיר היה סתם עמוס בפעם שעברה
+    const n = (Number(saved.n) || 0) + 1;
+    if (quality.tier < 2 && n % 5 === 0) quality.tier++;
+    store.set(AUTO_TIER_KEY, { t: saved.t, n });
+  } else {
+    // ניחוש ראשון: טלפון עם מעט ליבות או מעט זיכרון מתחיל בדרגה הבינונית
+    const cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
+    if (isTouch() && (cores <= 4 || mem <= 3)) quality.tier = mem <= 2 ? 0 : 1;
+  }
+}
 function applyQuality() {
   if (settings.quality === 'high') quality.tier = 2;
   else if (settings.quality === 'low') quality.tier = 0;
   FX = [0.45, 0.75, 1][quality.tier];
   PARTICLE_CAP = [220, 420, 650][quality.tier];
 }
+// נמדד רק בזמן משחק, בחלונות של 60 פריימים. שני חלונות איטיים ברצף (ממוצע מעל 20 מ״ש, או הרבה פריימים תקועים) – יורדים דרגה;
+// חלון איטי מאוד (פחות מ-30 פריימים בשנייה) – יורדים מיד, ואם זה ממש זוחל – ישר לדרגה הנמוכה
 function perfSample(ms) {
-  if (settings.quality !== 'auto' || quality.tier === 0 || ms > 250) return;
+  if (settings.quality !== 'auto' || quality.tier === 0 || ms > 250 || ms <= 0) return;
   quality.acc += ms; quality.n++;
-  if (quality.n < 150) return;
-  const avg = quality.acc / quality.n;
-  quality.acc = 0; quality.n = 0;
-  quality.strikes = avg > 21.5 ? quality.strikes + 1 : 0;
-  if (quality.strikes >= 2) {
+  if (ms > 34) quality.slow++;
+  if (quality.n < 60) return;
+  const avg = quality.acc / quality.n, janky = quality.slow > 14;
+  quality.acc = 0; quality.n = 0; quality.slow = 0;
+  quality.strikes = avg > 20 || janky ? quality.strikes + 1 : 0;
+  if (quality.strikes >= 2 || avg > 33) {
     quality.strikes = 0;
-    quality.tier--;
+    quality.tier = avg > 45 ? 0 : quality.tier - 1;
+    store.set(AUTO_TIER_KEY, { t: quality.tier, n: 0 });
     applyQuality();
     resize();
   }
@@ -96,6 +116,26 @@ const THEMES = {
     flora: 'crystal', floraCols: [['#bfe6ff', '#ffffff']],
     props: ['drift', 'ice', 'stone'], clouds: 0, snowcap: true,
   },
+  grove: {
+    name: 'Moonlit Grove', amb: 'night', seed: 97,
+    ground: ['#62aa90', '#3d7f6d', '#215048'], light: '150,240,205', shade: '10,25,45',
+    blades: ['12,50,48', '120,200,170'], bladeN: 0.9, dirt: '70,85,70', stone: ['#8fa9a3', '#3f5753'],
+    tint: [60, 40, 150, 0.12], dark: 0.22, weather: 'spores', vignette: '10,0,35',
+    border: 'bush', borderCols: ['#143a3a', '#1f5a52', '120,230,200'],
+    flowers: ['#b9f6ca', '#d1c4e9'], flowerN: 0.3,
+    flora: 'mushroom', floraCols: [['#7e57c2', '#e8f5ff'], ['#26c6da', '#e8f5ff'], ['#ab47bc', '#fff8e1']], floraGlow: true,
+    props: ['clover', 'twig', 'stone'], clouds: 0, fireflies: 1,
+  },
+  dunes: {
+    name: 'Dusty Canyon', amb: 'wind', seed: 113,
+    ground: ['#ecd29c', '#d3aa6a', '#a37843'], light: '255,238,190', shade: '120,75,30',
+    blades: ['150,105,50', '250,225,170'], bladeN: 0.2, dirt: '185,140,85', stone: ['#d9b990', '#8a6238'],
+    tint: [255, 160, 60, 0.07], dark: 0, weather: 'dust', vignette: '60,25,0',
+    border: 'rock', borderCols: ['#8a5a32', '#c48a55', '255,225,170'],
+    flowers: [], flowerN: 0,
+    flora: 'cactus', floraCols: [['#5f9e4a', '#ff6f91'], ['#6aa84f', '#ffd54f'], ['#4f8f45', '#ffffff']],
+    props: ['ripple', 'bones', 'stone'], clouds: 0.4,
+  },
   ember: {
     name: "Emperor's Wasteland", amb: 'fire', seed: 79,
     ground: ['#6b4435', '#432a22', '#221614'], light: '205,112,72', shade: '10,0,0',
@@ -110,7 +150,7 @@ const THEMES = {
 for (const k in THEMES) THEMES[k].id = k;
 
 // מצב הסביבה: נוף נוכחי, מעבר בין נופים, שעת היום, ברקים
-const env = { theme: THEMES.meadow, fade: 0, tint: [255, 255, 255, 0], dark: 0, flash: 0, boltT: 6 };
+const env = { theme: THEMES.meadow, fade: 0, dark: 0, flash: 0, boltT: 6 };
 let bg = null, bgGlow = null, bgPrev = null;
 let flora = [];
 const floraSprites = new Map();
@@ -163,7 +203,6 @@ function setTheme(id) {
 
 function updateEnv(dt, active) {
   const t = env.theme, k = Math.min(1, dt * 0.9);
-  for (let i = 0; i < 4; i++) env.tint[i] += (t.tint[i] - env.tint[i]) * k;
   env.dark += (t.dark - env.dark) * k;
   if (env.fade > 0) { env.fade -= dt / 1.3; if (env.fade <= 0) { env.fade = 0; bgPrev = null; } }
   if (env.flash > 0) env.flash -= dt * 2.2;
@@ -189,7 +228,7 @@ function buildBackground() {
   // שכבת זוהר (סדקי לבה) – בחצי רזולוציה, מצוירת מעל הרקע עם הבהוב
   let gl = null;
   bgGlow = null;
-  if (T.glow && quality.tier > 0) {
+  if (T.glow && quality.tier > 1) { // השכבה המהבהבת רק בדרגה הגבוהה; בשאר הזוהר מצויר פעם אחת לתוך הרקע
     bgGlow = document.createElement('canvas');
     bgGlow.width = Math.ceil(bg.width / 2); bgGlow.height = Math.ceil(bg.height / 2);
     gl = bgGlow.getContext('2d');
@@ -333,6 +372,28 @@ function buildBackground() {
         for (let v = 0; v < 3; v++) { const lx = x + rr(-s, s) * 0.5, ly = y + rr(-s, s) * 0.25; b.beginPath(); b.moveTo(lx, ly); b.lineTo(lx + rr(8, 20), ly - rr(4, 10)); b.stroke(); }
       }
     },
+    ripple(n) {
+      // אדוות חול
+      for (let pass = 0; pass < 2; pass++) {
+        b.strokeStyle = pass ? 'rgba(255,240,200,0.16)' : 'rgba(140,95,45,0.17)'; b.lineWidth = pass ? 1.5 : 2.6;
+        const RR = rng32(T.seed * 31 + 5); // אותן אדוות בשני המעברים
+        for (let i = 0; i < n * 1.5; i++) {
+          const x = RR() * W, y = RR() * H + pass * 3, l = 40 + RR() * 80;
+          b.beginPath(); b.moveTo(x, y); b.bezierCurveTo(x + l * 0.3, y - 7, x + l * 0.6, y + 7, x + l, y); b.stroke();
+        }
+      }
+    },
+    bones(n) {
+      // עצמות ושברי חרס מולבנים
+      b.strokeStyle = 'rgba(250,240,215,0.8)'; b.fillStyle = 'rgba(250,240,215,0.8)'; b.lineWidth = 2.4;
+      for (let i = 0; i < n * 0.25; i++) {
+        const x = R() * W, y = R() * H, a = R() * TAU, l = rr(7, 13);
+        if (!far(x, y, 130)) continue;
+        const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l;
+        b.beginPath(); b.moveTo(x, y); b.lineTo(x2, y2); b.stroke();
+        b.beginPath(); b.arc(x, y, 2.2, 0, TAU); b.arc(x2, y2, 2.2, 0, TAU); b.fill();
+      }
+    },
     ash(n) {
       for (let i = 0; i < n * 1.2; i++) {
         const x = R() * W, y = R() * H, s = rr(25, 70);
@@ -413,14 +474,14 @@ function buildBackground() {
 
   // --- צמחייה גדולה שזזה ברוח (הבסיס מצויר כאן, הראש מצויר בכל פריים) ---
   flora = [];
-  const want = Math.floor(area / (T.flora === 'vent' ? 95000 : 55000));
+  const want = Math.floor(area / (T.flora === 'vent' || T.flora === 'cactus' ? 95000 : 55000));
   let tries = 0;
   while (flora.length < want && tries++ < 400) {
     const x = rr(40, W - 40), y = rr(hudSafe + 50, H - 40);
     if (!far(x, y, 150)) continue;
     if (flora.some((f) => Math.hypot(f.x - x, f.y - y) < 70)) continue;
     const ci = Math.floor(R() * T.floraCols.length);
-    const big = T.flora === 'sunflower' || T.flora === 'vent';
+    const big = T.flora === 'sunflower' || T.flora === 'vent' || T.flora === 'cactus';
     const f = { x, y, s: big ? rr(12, 17) : rr(8, 13), kind: T.flora, ci, c: T.floraCols[ci][0], cc: T.floraCols[ci][1], n: 5 + Math.floor(R() * 4), ph: R() * TAU };
     flora.push(f);
     b.fillStyle = 'rgba(0,0,0,0.16)';
@@ -479,6 +540,19 @@ function buildBackground() {
       star(x, y, s * 0.55, 7, 0.5, rot + 0.6, `rgba(${C[2]},0.95)`);
       star(x, y, s * 0.25, 6, 0.5, rot, C[1]);
     },
+    rock(x, y, s) {
+      // סלעי אבן חול
+      b.fillStyle = 'rgba(70,40,10,0.25)'; b.beginPath(); b.arc(x + 5, y + 7, s, 0, TAU); b.fill();
+      const rg = b.createRadialGradient(x - s * 0.35, y - s * 0.35, 2, x, y, s * 1.1);
+      rg.addColorStop(0, C[1]); rg.addColorStop(1, C[0]);
+      b.fillStyle = rg; b.beginPath();
+      const nv = 8, a0 = R() * TAU;
+      for (let v = 0; v < nv; v++) { const a = a0 + (v / nv) * TAU, r2 = s * rr(0.8, 1.12); b.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2); }
+      b.closePath(); b.fill();
+      b.strokeStyle = `rgba(${C[2]},0.4)`; b.lineWidth = 1.5; b.stroke();
+      b.strokeStyle = 'rgba(80,45,15,0.35)'; b.lineWidth = 1.2;
+      b.beginPath(); b.moveTo(x - s * 0.5, y - s * 0.1); b.lineTo(x - s * 0.05, y + s * 0.15); b.lineTo(x + s * 0.4, y - s * 0.2); b.stroke();
+    },
     thorn(x, y, s) {
       b.fillStyle = 'rgba(0,0,0,0.3)'; b.beginPath(); b.arc(x + 4, y + 6, s, 0, TAU); b.fill();
       b.strokeStyle = C[0]; b.lineWidth = 3;
@@ -504,6 +578,10 @@ function buildBackground() {
   const vg = b.createRadialGradient(bg.width / 2, bg.height / 2, Math.min(bg.width, bg.height) * 0.35, bg.width / 2, bg.height / 2, Math.max(bg.width, bg.height) * 0.75);
   vg.addColorStop(0, `rgba(${T.vignette},0)`); vg.addColorStop(1, `rgba(${T.vignette},0.38)`);
   b.fillStyle = vg; b.fillRect(0, 0, bg.width, bg.height);
+  // גוון שעת היום נצבע פעם אחת לתוך הרקע (במקום שכבה שקופה על כל המסך בכל פריים)
+  if (T.tint[3] > 0.005) { b.fillStyle = `rgba(${T.tint[0]},${T.tint[1]},${T.tint[2]},${T.tint[3]})`; b.fillRect(0, 0, bg.width, bg.height); }
+  // בדרגה הנמוכה גם החושך של נופי הלילה נצבע לתוך הרקע, ובמקום שכבת תאורה מלאה מציירים רק כמה כתמי אור
+  if (quality.tier === 0 && T.dark > 0.02) { b.fillStyle = `rgba(5,8,40,${(T.dark * 0.7).toFixed(3)})`; b.fillRect(0, 0, bg.width, bg.height); }
 
   floraSprites.clear();
   if (typeof onBackgroundBuilt === 'function') onBackgroundBuilt();

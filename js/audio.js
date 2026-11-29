@@ -8,6 +8,7 @@ const SCALES = {
   dor: [0, 2, 3, 5, 7, 9, 10],
   phr: [0, 1, 3, 5, 7, 8, 10],
   hmin: [0, 2, 3, 5, 7, 8, 11],
+  lyd: [0, 2, 4, 6, 7, 9, 11],
 };
 
 // רצועות מוזיקה. כל תיבה = 16 צעדים (או 12 כש-steps: 12 – משקל משולש, כמו ואלס/ג׳יג).
@@ -105,6 +106,69 @@ const TRACKS = {
     lead: [['7---6-4---2-4---', '7---6-4---2-0---', '8---7-5---3-5---', '6---4-3---1-----'],
            ['4.4.7.4.4.4.7.4.', '2.2.4.2.2.2.4.2.', '5.5.8.5.5.5.8.5.', '6.6.8.6.a---8---']],
   },
+  // שלב 9 – חורשת הלילה: חלומי ומסתורי
+  grove: {
+    bpm: 96, root: 43, scale: 'lyd', prog: [0, 1, 0, 4],
+    bass: '1.....5.1.....8.', arp: '0.2.3.2.1.2.3.2.', arpWave: 'sine', leadWave: 'triangle', arpOct: 3,
+    kick: 'x.........x.....', snare: '........x.......', hat: '..x...x...x...x.',
+    form: [-1, 0, 1, 0],
+    lead: [['4-----7-9---7---', 'a-----8-5-------', '9---7---4---2---', '6-----4-8-------'],
+           ['7-9-b---9-7-----', 'a---8---a-c-----', 'b---9---7---4---', '8-----6-4-------']],
+  },
+  // שלב 10 – לפני הקן הגדול: מתוח ושקט
+  hollow: {
+    bpm: 104, root: 38, scale: 'min', prog: [0, 5, 3, 4],
+    bass: '1..1..1.5..5..3.', arp: '0.2.3.2.0.2.3.2.', arpWave: 'triangle', leadWave: 'triangle',
+    kick: 'x..x..x...x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
+    form: [0, -1, 1, 0],
+    lead: [['4---2---0---2---', '5-----7-9-------', '7---5---3---5---', '6-----4-1-------'],
+           ['7-9-b---9---7---', 'c---9---7-------', 'a---8---7---5---', 'b---8---6-------']],
+  },
+  // שלב 12 – לילה קפוא, מהיר יותר
+  glacier: {
+    bpm: 116, root: 45, scale: 'min', prog: [0, 6, 5, 4],
+    bass: '1.1.1.1.5.5.5.5.', arp: '0.3.2.3.0.3.2.3.', arpWave: 'sine', leadWave: 'triangle', arpOct: 3,
+    kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.',
+    form: [0, 0, 1, -1],
+    lead: [['4---7---9---7---', '6---8---a---8---', '5---7---9---c---', 'b-----8-6-------'],
+           ['9-b-c---b-9-7---', 'a---8---6---8---', '9---7---5---7---', '8-----6-4-------']],
+  },
+  // שלב 13 – קניון האבק: מקצב מדברי
+  dunes: {
+    bpm: 110, root: 40, scale: 'phr', prog: [0, 1, 0, 6], swing: 0.1,
+    bass: '1..1..5.1..1..8.', arp: '0.2.1.2.3.2.1.2.', arpWave: 'triangle', leadWave: 'square',
+    kick: 'x..x....x..x..x.', snare: '......x.......x.', hat: 'x.xx.xx.x.xx.xx.', snareVol: 0.6,
+    form: [0, -1, 1, 0],
+    lead: [['4---5-4-2---0---', '5---3---1-------', '7---8-7-4---2---', '6-----8-a-------'],
+           ['7-8-9---8-7-----', '8---a---c---a---', 'b---9---7---4---', 'a---8---6-------']],
+  },
+  // שלב 15 – לפני הקיסר: מארש שהולך ונבנה
+  cinder: {
+    bpm: 122, root: 37, scale: 'min', prog: [0, 6, 5, 4],
+    bass: '1...1...1.1.5...', arp: '0.2.3.2.0.2.3.2.', arpWave: 'square', leadWave: 'square',
+    kick: 'x...x...x...x...', snare: 'x.x.x.xxx.x.x.xx', hat: '................', snareVol: 0.35,
+    form: [0, 1, 0, -1],
+    lead: [['4---4-4-7---4---', '6---6-6-8---6---', '5---5-5-9---7---', '8---6---4-------'],
+           ['7---9---b---9---', 'a---8---6---8---', '9---c---9---7---', 'b---8---6-------']],
+  },
+  // הקן הגדול – מקצב משולש דוהר
+  nest: {
+    bpm: 126, root: 43, scale: 'hmin', prog: [0, 5, 3, 4], steps: 12, min: 0.8, leadOct: 1,
+    bass: '1..1..5..1..', arp: '0.2.3.2.3.2.', arpWave: 'square', leadWave: 'square',
+    kick: 'x.....x..x..', snare: '...x.....x..', hat: 'x.xx.xx.xx.x',
+    form: [0, 1, 0, 1],
+    lead: [['7--9--b--9--', 'c--a--9-----', 'a--c--a--8--', 'b--d--b-----'],
+           ['7.9.b.9.7.9.', 'c.a.9.a.c.a.', 'a.c.e.c.a.c.', 'd--b--d-----']],
+  },
+  // עריץ המנהרות – כבד והולם
+  tyrant: {
+    bpm: 144, root: 36, scale: 'phr', prog: [0, 0, 1, 0], min: 0.85,
+    bass: '11.11.1.11.11.5.', arp: '0.3.0.2.0.3.0.2.', arpWave: 'square', leadWave: 'sawtooth',
+    kick: 'x.x...x.x.x...x.', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.x.',
+    form: [0, 1, 0, 1],
+    lead: [['7-----4-7---8---', '7-----4-2---0---', '8-----5-8---a---', '7---4---2-------'],
+           ['4.4.7.4.b.7.4.7.', '4.4.7.4.9.7.4.2.', '5.5.8.5.c.8.5.8.', '7---9---b-------']],
+  },
   // המלכה – ואלס מלכותי ומאיים
   queen: {
     bpm: 132, root: 45, scale: 'hmin', prog: [0, 3, 4, 0], steps: 12, min: 0.8, leadOct: 1,
@@ -144,8 +208,8 @@ const TRACKS = {
 };
 
 // מוזיקה שונה לכל שלב (1..10) ולכל בוס. במצב אינסופי הרצועות חוזרות בסבב
-const LEVEL_TRACKS = ['meadow', 'brook', 'golden', 'harvest', 'sunset', 'autumn', 'woods', 'storm', 'frost', 'ember'];
-const BOSS_TRACKS = { queen: 'queen', general: 'general', emperor: 'emperor' };
+const LEVEL_TRACKS = ['meadow', 'brook', 'golden', 'harvest', 'sunset', 'autumn', 'woods', 'storm', 'grove', 'hollow', 'frost', 'glacier', 'dunes', 'ember', 'cinder'];
+const BOSS_TRACKS = { queen: 'queen', general: 'general', nest: 'nest', tyrant: 'tyrant', emperor: 'emperor' };
 const levelTrack = (level) => LEVEL_TRACKS[(Math.max(1, level) - 1) % LEVEL_TRACKS.length];
 
 const SFX_GAIN = 2.6, MUSIC_GAIN = 1.3;
@@ -284,7 +348,8 @@ const Sound = {
     if (!this.ctx || this.muted || settings.sfx <= 0 || this.ctx.state !== 'running') return;
     const now = performance.now();
     const gap = { shoot: 70, hit: 45, hive: 280, pickup: 45, spit: 110, kill: 40, tink: 70, zap: 80, heal: 300, poison: 200, chill: 150, boom: 60,
-      wave: 900, aim: 160, fuse: 240, helperShot: 110, drop: 150, split: 90, cardShow: 50, count: 45, screen: 120, firework: 90, dashFail: 180, steal: 120 }[name] || 0;
+      wave: 900, aim: 160, fuse: 240, helperShot: 110, drop: 150, split: 90, cardShow: 50, count: 45, screen: 120, firework: 90, dashFail: 180, steal: 120,
+      shootBig: 90, drum: 280, drumSoft: 560, rumble: 350, dig: 160, emerge: 120, lance: 70, lanceAim: 200, phase: 150, nova: 120, star: 90, mineDrop: 80, crack: 200, bigBoom: 300, dugOut: 80 }[name] || 0;
     if (gap && this.last[name] && now - this.last[name] < gap) return;
     this.last[name] = now;
     const pan = (typeof x === 'number' && typeof W === 'number' && W > 0) ? clamp((x / W - 0.5) * 1.3, -0.8, 0.8) : 0;
@@ -376,6 +441,29 @@ const Sound = {
       case 'tutDone': seq([523, 659, 784, 1046, 1318], 0.08, 'triangle', 0.11, 0.25); break;
       case 'summon': T(240, 0.3, 'sawtooth', 0.07, 520, 0, { lp: 1500 }); T(360, 0.3, 'square', 0.04, 780, 0.05); N(0.2, 0.05, 1200, 0, { sweep: 3000 }); break;
       case 'reset': seq([523, 392, 262], 0.1, 'triangle', 0.08, 0.16); break;
+      // --- גרסה 3: אויבים, בוסים ושדרוגים חדשים ---
+      case 'shootBig': T(520 * r, 0.09, 'square', 0.045, 900); T(180 * r, 0.08, 'sine', 0.06, 90); break;
+      case 'nova': T(1300, 0.12, 'triangle', 0.05, 2400); N(0.1, 0.05, 5000, 0, { type: 'highpass' }); break;
+      case 'mineDrop': T(300, 0.08, 'sine', 0.06, 200); T(520, 0.06, 'triangle', 0.04, null, 0.05); break;
+      case 'slowTime': T(900, 0.5, 'sine', 0.07, 220); T(450, 0.5, 'triangle', 0.04, 110); break;
+      case 'dig': N(0.25, 0.12, 500, 0, { sweep: 150 }); T(110, 0.2, 'triangle', 0.08, 60); break;
+      case 'rumble': N(0.6, 0.14, 160); T(52, 0.6, 'sine', 0.2, 40); break;
+      case 'dugOut': N(0.2, 0.14, 900, 0, { sweep: 2400 }); T(240, 0.14, 'square', 0.06, 520); T(660, 0.12, 'triangle', 0.06, null, 0.08); break;
+      case 'emerge': N(0.22, 0.12, 700, 0, { sweep: 200 }); T(160, 0.18, 'sawtooth', 0.06, 90); break;
+      case 'drum': T(105, 0.16, 'sine', 0.24, 60); N(0.05, 0.07, 900); break;
+      case 'drumSoft': T(105, 0.14, 'sine', 0.1, 60); break;
+      case 'lanceAim': T(1200, 0.9, 'sine', 0.035, 2400); break;
+      case 'lance': T(2200, 0.16, 'sawtooth', 0.07, 300); N(0.12, 0.1, 5000, 0, { type: 'highpass' }); T(110, 0.2, 'sine', 0.12, 50); break;
+      case 'phase': T(700, 0.35, 'sine', 0.06, 180); N(0.3, 0.04, 3000, 0, { type: 'bandpass', q: 3, sweep: 600 }); break;
+      case 'crack': N(0.3, 0.18, 1400, 0, { sweep: 300 }); T(200, 0.25, 'square', 0.07, 70); break;
+      case 'bubblePop': T(1500, 0.08, 'sine', 0.09, 500); N(0.06, 0.08, 4000, 0, { type: 'highpass' }); break;
+      case 'bubbleUp': T(500, 0.18, 'sine', 0.06, 1000); T(1000, 0.14, 'sine', 0.04, 1500, 0.1); break;
+      case 'heartbeat': T(70, 0.18, 'sine', 0.26, 45); T(70, 0.2, 'sine', 0.2, 45, 0.2); N(0.3, 0.06, 400, 0, { sweep: 1500 }); break;
+      case 'bigBoom': N(1.1, 0.34, 700, 0, { sweep: 90 }); T(80, 0.9, 'sawtooth', 0.16, 30); T(45, 1.1, 'sine', 0.28, 24); break;
+      case 'missionDone': seq([784, 1046, 1318, 1568], 0.07, 'triangle', 0.1, 0.2); break;
+      case 'missionFail': T(300, 0.2, 'triangle', 0.07, 180); T(220, 0.3, 'triangle', 0.06, 140, 0.15); break;
+      case 'star': T(1175, 0.09, 'triangle', 0.09); T(1760, 0.16, 'sine', 0.07, null, 0.06); break;
+      case 'wipe': N(0.35, 0.08, 400, 0, { sweep: 2400, type: 'bandpass', q: 0.8 }); break;
       case 'win': seq([523, 523, 659, 784, 659, 784, 1046], 0.13, 'triangle', 0.14, 0.24); seq([262, 330, 392, 523], 0.26, 'sine', 0.1, 0.5); break;
     }
   },
@@ -416,16 +504,18 @@ const Sound = {
     const deg = T.prog[bar % T.prog.length];
     const I = clamp(this.intensity, T.min || 0, T.max || 1);
     const M = this.musicBus;
+    // בדרגת הגרפיקה הנמוכה (טלפון חלש) מנגנים פחות קולות בו-זמנית
+    const lite = typeof quality !== 'undefined' && quality.tier === 0;
     // בס
     const b = T.bass[s];
     if (b !== '.') {
       const f = b === '8' ? this.midi(T, deg, 1) : this.midi(T, deg + (b === '5' ? 4 : b === '3' ? 2 : 0), 0);
       this.voice(M, f, t, sl * 2.4, 'triangle', 0.16, null, { lp: 700 });
-      this.voice(M, f, t, sl * 1.6, 'square', 0.03, null, { lp: 500 });
+      if (!lite) this.voice(M, f, t, sl * 1.6, 'square', 0.03, null, { lp: 500 });
     }
     // פד אקורדים
     if (s === 0) {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < (lite ? 2 : 3); i++) {
         const f = this.midi(T, deg + i * 2, 1);
         this.voice(M, f, t, sl * (N + 1), 'sawtooth', 0.022, null, { lp: 500 + I * 900, attack: 0.25, hold: 0.7, detune: i % 2 ? 7 : -7 });
       }
@@ -448,7 +538,7 @@ const Sound = {
         const w = T.leadWave;
         const vol = w === 'square' ? 0.032 : w === 'sawtooth' ? 0.03 : 0.07;
         this.voice(M, f, t, sl * (hold + 0.8), w, vol, null, { lp: 3200, attack: 0.012, hold: 0.5, echo: 0.5 });
-        if (w !== 'sine') this.voice(M, f * 2, t, sl * hold, 'sine', 0.012, null, null);
+        if (w !== 'sine' && !lite) this.voice(M, f * 2, t, sl * hold, 'sine', 0.012, null, null);
       }
     }
     // תופים – נכנסים בהדרגה לפי העוצמה
