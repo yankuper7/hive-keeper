@@ -74,3 +74,13 @@ Settings → "Reset all progress" erases everything. Beating level 15 unlocks en
 - The Wasp General is exposed right after a charge and after a buzz wave.
 - The Great Nest cannot be hurt while its wardens live. Kill them, then strike while the shell is open.
 - When the Tunnel Tyrant goes underground, keep moving; dodge the eruption and he is dazed. If he gets under the hive, fly next to it and use a buzz wave.
+
+## Phone app (Android and iPhone)
+The same game, wrapped with Capacitor – nothing was rewritten. The phone app works with no internet (Android does not even ask for internet access).
+- `npm install`, then `npm run sync` copies the game into the `android/` and `ios/` projects (run it after every change to the game).
+- Android: `cd android` then `gradlew assembleDebug` (a test build) or `gradlew bundleRelease` (the file for Google Play). Needs JDK 21 and the Android SDK.
+- iPhone: on a Mac, `npx cap open ios` and build in Xcode.
+- `js/app.js` runs only inside the app: it pauses and silences the game when the phone locks or the app is left, makes the Android back button work like Esc, and keeps a copy of the save in the phone's own app settings, because phones may clear web storage.
+- `assets/` holds the icon and splash sources; `npx capacitor-assets generate` rebuilds all icon sizes from them.
+- `store/` holds the store listings (English, Hebrew), screenshots, privacy policy, age-rating answers, and `STEPS-he.md` – what only the owner can do (accounts, payment, testers, signing key).
+- The signing key and its passwords never go into git: `android/keystore.properties` and `*.jks` are ignored.

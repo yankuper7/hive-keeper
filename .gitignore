@@ -2,3 +2,8 @@ hebrew-backup/
 backup-before-upgrade/
 .DS_Store
 node_modules/
+www/
+# signing keys never go into git
+*.jks
+*.keystore
+keystore.properties

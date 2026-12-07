@@ -223,7 +223,8 @@ const Sound = {
 
   init() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) { /* ignore */ } }
+      // 'interrupted' on iPhone after a call or the lock screen, 'suspended' after leaving the app
+      if (this.ctx.state !== 'running') { try { this.ctx.resume(); } catch (e) { /* ignore */ } }
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;

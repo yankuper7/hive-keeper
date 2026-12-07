@@ -1,0 +1,16 @@
+{
+  "appId": "com.yankuper.hivekeeper",
+  "appName": "Hive Keeper",
+  "webDir": "www",
+  "backgroundColor": "#2f5a22",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#2f5a22",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

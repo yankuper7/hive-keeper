@@ -1,0 +1,22 @@
+{
+  "name": "hive-keeper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hive Keeper as a phone app (Capacitor wraps the same web game)",
+  "scripts": {
+    "build": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});for(const f of ['index.html','style.css','icon.svg','js'])fs.cpSync(f,'www/'+f,{recursive:true})\"",
+    "sync": "npm run build && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.1"
+  }
+}
