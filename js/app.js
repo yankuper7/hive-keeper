@@ -28,6 +28,25 @@
   cap.nativeCallback('App', 'addListener', { eventName: 'pause' }, () => { pauseGame(); Sound.suspend(); backup(); });
   cap.nativeCallback('App', 'addListener', { eventName: 'resume' }, () => { if (Sound.ctx) Sound.init(); });
 
+  // Real phone vibration: the web one does nothing on iPhone. Short buzzes become light taps.
+  vibrate = (ms) => {
+    if (!settings.vibrate) return;
+    const p = ms >= 100 ? call('Haptics', 'vibrate', { duration: ms }) : call('Haptics', 'impact', { style: ms >= 50 ? 'MEDIUM' : 'LIGHT' });
+    p.catch(() => {});
+  };
+
+  // Settings: choose whether the screen turns with the phone. Fullscreen means nothing in the app.
+  const applyTurn = () => {
+    (settings.turn === 'auto' ? call('ScreenOrientation', 'unlock') : call('ScreenOrientation', 'lock', { orientation: settings.turn })).catch(() => {});
+    document.querySelectorAll('[data-turn]').forEach((b) => b.classList.toggle('on', b.dataset.turn === settings.turn));
+  };
+  document.querySelectorAll('[data-turn]').forEach((b) => b.addEventListener('click', () => {
+    settings.turn = b.dataset.turn; saveSettings(); Sound.play('click'); applyTurn();
+  }));
+  $('rowTurn').classList.remove('hidden');
+  document.body.classList.add('app'); // style.css hides Fullscreen in the app
+  applyTurn();
+
   // Android back button: works like Esc (pause, close a dialog, back to the menu); on the main menu it leaves the app.
   cap.nativeCallback('App', 'addListener', { eventName: 'backButton' }, () => {
     const onMenu = state === 'menu' && !modalOpen() &&

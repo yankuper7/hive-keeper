@@ -80,7 +80,7 @@ The same game, wrapped with Capacitor – nothing was rewritten. The phone app w
 - `npm install`, then `npm run sync` copies the game into the `android/` and `ios/` projects (run it after every change to the game).
 - Android: `cd android` then `gradlew assembleDebug` (a test build) or `gradlew bundleRelease` (the file for Google Play). Needs JDK 21 and the Android SDK.
 - iPhone: on a Mac, `npx cap open ios` and build in Xcode.
-- `js/app.js` runs only inside the app: it pauses and silences the game when the phone locks or the app is left, makes the Android back button work like Esc, and keeps a copy of the save in the phone's own app settings, because phones may clear web storage.
+- `js/app.js` runs only inside the app: it pauses and silences the game when the phone locks or the app is left, makes the Android back button work like Esc, uses the phone's own vibration, adds a "Screen turning" choice to Settings (hides Fullscreen), and keeps a copy of the save in the phone's own app settings, because phones may clear web storage.
 - `assets/` holds the icon and splash sources; `npx capacitor-assets generate` rebuilds all icon sizes from them.
 - `store/` holds the store listings (English, Hebrew), screenshots, privacy policy, age-rating answers, and `STEPS-he.md` – what only the owner can do (accounts, payment, testers, signing key).
 - The signing key and its passwords never go into git: `android/keystore.properties` and `*.jks` are ignored.
