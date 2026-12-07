@@ -163,7 +163,7 @@ function wipe(fn) {
 function buildTitle() {
   const logo = $('titleLogo');
   let i = 0;
-  logo.innerHTML = ['HIVE', 'KEEPER'].map((w) => `<span class="tw">${w.split('').map((ch) => `<i style="animation-delay:${(0.25 + (i++) * 0.07).toFixed(2)}s">${ch}</i>`).join('')}</span>`).join('');
+  logo.innerHTML = (HEB ? ['שומרת', 'הכוורת'] : ['HIVE', 'KEEPER']).map((w) => `<span class="tw">${w.split('').map((ch) => `<i style="animation-delay:${(0.25 + (i++) * 0.07).toFixed(2)}s">${ch}</i>`).join('')}</span>`).join('');
   $('titleFoot').textContent = `v${GAME_VERSION} · ${MAX_LEVEL} levels · ${BOSS_ORDER.length} bosses · ${UPGRADES.length} upgrades`;
   $('btnSplash').textContent = isTouch() ? 'Tap to play' : 'Play';
 }

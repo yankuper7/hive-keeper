@@ -984,3 +984,9 @@ body.touch .btn.small { min-height: 44px; }
 
 /* phone app: the system already runs it full screen */
 body.app #btnFullscreen { display: none; }
+
+/* Hebrew: the game status bar and the touch buttons keep their layout, only sentences read right to left */
+html[dir=rtl] #hud, html[dir=rtl] .touch-btn { direction: ltr; }
+html[dir=rtl] #hudMission, html[dir=rtl] #bossBar { direction: rtl; }
+html[lang=he] .pill.level::before { content: "שלב"; }
+html[lang=he] * { letter-spacing: 0 !important; } /* spaced-out letters break Hebrew words apart */

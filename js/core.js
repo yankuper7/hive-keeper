@@ -127,7 +127,8 @@ function importSave(text) {
 }
 
 // ---------------- הגדרות ----------------
-const SETTINGS_DEFAULT = { music: 0.7, sfx: 0.85, shake: true, vibrate: true, numbers: true, lefty: false, quality: 'auto', flash: true, fps: false, turn: 'auto' };
+const SETTINGS_DEFAULT = { music: 0.7, sfx: 0.85, shake: true, vibrate: true, numbers: true, lefty: false, quality: 'auto', flash: true, fps: false, turn: 'auto',
+  lang: /^(he|iw)/i.test(navigator.language || '') ? 'he' : 'en' };
 const settings = Object.assign({}, SETTINGS_DEFAULT);
 {
   const s = store.get(SETTINGS_KEY, null);
@@ -138,6 +139,7 @@ const settings = Object.assign({}, SETTINGS_DEFAULT);
   settings.sfx = clamp(settings.sfx, 0, 1);
   if (!['auto', 'high', 'low'].includes(settings.quality)) settings.quality = 'auto';
   if (!['auto', 'portrait', 'landscape'].includes(settings.turn)) settings.turn = 'auto';
+  if (!['en', 'he'].includes(settings.lang)) settings.lang = SETTINGS_DEFAULT.lang;
 }
 function saveSettings() { store.set(SETTINGS_KEY, settings); }
 function vibrate(ms) {

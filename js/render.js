@@ -41,6 +41,7 @@ function onBackgroundBuilt() { spriteCache.clear(); textCache.clear(); }
 const textCache = new Map();
 let textMeasure = null;
 function textSprite(text, size, color) {
+  text = tr(text);
   const key = size + '|' + color + '|' + text;
   let sp = textCache.get(key);
   if (sp) return sp;
