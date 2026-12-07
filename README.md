@@ -75,6 +75,12 @@ Settings → "Reset all progress" erases everything. Beating level 15 unlocks en
 - The Great Nest cannot be hurt while its wardens live. Kill them, then strike while the shell is open.
 - When the Tunnel Tyrant goes underground, keep moving; dodge the eruption and he is dazed. If he gets under the hive, fly next to it and use a buzz wave.
 
+## Languages
+English and Hebrew. The game opens in the device language; Settings → Language switches (the page reloads, progress is kept).
+- `js/he.js` is the Hebrew dictionary: the English text as it appears on screen → the Hebrew. `#` stands for any number. Sentences that carry a name (a wasp, a boss, a difficulty) are matched by the patterns at the end of the file.
+- `js/i18n.js` swaps every text as it appears on screen (and the floating texts on the game field), so the rest of the code stays in English. A new English text needs a line in `js/he.js`, or it shows in English.
+- In Hebrew the screens read right to left; the in-game status bar and the touch buttons keep their layout.
+
 ## Phone app (Android and iPhone)
 The same game, wrapped with Capacitor – nothing was rewritten. The phone app works with no internet (Android does not even ask for internet access).
 - `npm install`, then `npm run sync` copies the game into the `android/` and `ios/` projects (run it after every change to the game).

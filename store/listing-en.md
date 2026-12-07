@@ -24,5 +24,6 @@ Hive Keeper is a fast, colourful action game you can play anywhere – no intern
 • A short tutorial teaches everything in a minute – nothing can hurt you while you learn.
 • Original music and sounds for every level and every boss.
 • Your progress is saved on your phone automatically.
+• In English and Hebrew: it opens in the phone's language and can be switched in Settings.
 
 Made by a dad for his son. No ads, no purchases, no data collected.

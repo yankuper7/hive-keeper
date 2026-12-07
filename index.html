@@ -181,6 +181,12 @@
       <h2>⚙️ Settings</h2>
       <div class="set-row"><label for="setMusic">🎵 Music</label><input type="range" id="setMusic" min="0" max="100" step="5"></div>
       <div class="set-row"><label for="setSfx">🔊 Sound effects</label><input type="range" id="setSfx" min="0" max="100" step="5"></div>
+      <div class="set-row"><span>Language</span>
+        <div class="seg-row" role="group" aria-label="Language">
+          <button class="seg" data-lang="he" lang="he">עברית</button>
+          <button class="seg" data-lang="en" lang="en">English</button>
+        </div>
+      </div>
       <div class="set-row"><span>Graphics</span>
         <div class="seg-row" role="group" aria-label="Graphics quality">
           <button class="seg" data-quality="auto">Auto</button>
@@ -360,6 +366,8 @@
   </div>
 
   <script src="js/core.js"></script>
+  <script src="js/he.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/data.js"></script>
