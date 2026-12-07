@@ -16,11 +16,11 @@ Hive Keeper is a fast, colourful action game you can play anywhere – no intern
 
 • Fly with one finger: drag anywhere on the screen like a joystick. Your bee stings the nearest wasp by herself.
 • Buzz wave and dash: two big buttons for the moment the wasps close in.
-• 15 levels across 9 landscapes, from sunny meadows to stormy nights.
-• 13 kinds of wasps and five big bosses, each with several phases.
+• 20 levels across 10 landscapes, from sunny meadows to glowing crystal caves.
+• 15 kinds of wasps and six big bosses, each with several phases.
 • 46 upgrades to pick between levels, a mission and up to three stars on every level.
 • The Hive Lab: spend royal jelly on permanent boosts.
-• 29 awards, a wasp guide, four difficulty levels and an endless mode after you win.
+• 30 awards, a wasp guide, four difficulty levels and an endless mode after you win.
 • A short tutorial teaches everything in a minute – nothing can hurt you while you learn.
 • Original music and sounds for every level and every boss.
 • Your progress is saved on your phone automatically.

@@ -23,6 +23,8 @@ function missionState(final) {
     case 'thief': failed = L.thiefEscaped > 0; done = !!final && !failed; break;
     case 'cracks': prog = `${L.cracks}/${m.n}`; failed = L.cracks > m.n; done = !!final && !failed; break;
     case 'erupt': failed = L.eruptHits > 0; done = !!final && !failed; break;
+    case 'chill': failed = L.chills > 0; done = !!final && !failed; break;
+    case 'pods': count(L.pods); break;
     case 'time': { const left = Math.max(0, Math.ceil(m.n - L.time)); prog = left > 0 ? fmtTime(left) + ' left' : ''; failed = L.time > m.n; done = !!final && !failed; break; }
     case 'hive': prog = `${Math.round(clamp(G.hive.hp / G.hive.maxHp, 0, 1) * 100)}%`; failed = L.minHive < m.n / 100; done = !!final && !failed; break;
   }

@@ -342,7 +342,7 @@ const BEE_COLORS = { body: '#ffc61a', stripe: '#1d1d1d', head: '#2b1d00', wing: 
 const HELPER_COLORS = { body: '#ffe066', stripe: '#3a2a00', head: '#3a2a00', wing: 'rgba(230,245,255,0.55)', eye: '#111' };
 function enemyOpts(e, extra) {
   const kind = e.boss ? e.kind : e.type === 'clone' ? 'emperor' : e.type;
-  const o = { wasp: true, kind, key: kind, crown: kind === 'queen' || kind === 'emperor', armor: kind === 'brute' || kind === 'general' || kind === 'tyrant' || kind === 'digger', wings2: kind === 'emperor' };
+  const o = { wasp: true, kind, key: kind, crown: kind === 'queen' || kind === 'emperor' || kind === 'crystal', armor: kind === 'brute' || kind === 'general' || kind === 'tyrant' || kind === 'digger', wings2: kind === 'emperor' };
   return extra ? Object.assign(o, extra) : o;
 }
 
@@ -363,7 +363,7 @@ function drawPortrait(cv, key, def, isBoss, big) {
   g.rotate(-Math.PI / 2 + (big ? 0.35 : 0));
   const kind = key;
   const bee = key === 'bee';
-  const opts = bee ? { fuzzy: true } : { wasp: true, kind, crown: kind === 'queen' || kind === 'emperor', armor: kind === 'brute' || kind === 'general' || kind === 'tyrant' || kind === 'digger' };
+  const opts = bee ? { fuzzy: true } : { wasp: true, kind, crown: kind === 'queen' || kind === 'emperor' || kind === 'crystal', armor: kind === 'brute' || kind === 'general' || kind === 'tyrant' || kind === 'digger' };
   g.globalAlpha = 0.9;
   paintWings(g, r, def, 0.25, true, kind === 'emperor');
   g.globalAlpha = 1;
@@ -1055,6 +1055,20 @@ function drawShield(e, R, width) {
   ctx.beginPath(); ctx.arc(e.x, e.y, R - width * 0.9, e.ang - a * 0.8, e.ang + a * 0.8); ctx.stroke();
 }
 
+// תרמיל צרעות: פקעת שעווה עם תאים; מתנפחת ומהבהבת רגע לפני שצרעונת בוקעת
+function drawPod(x, y, e, alpha) {
+  const r = e.r, hatch = e.tries < 5 ? clamp(1 - e.cd / 1.2, 0, 1) : 0;
+  const s = 1 + 0.08 * hatch * Math.sin(animT * 28);
+  ctx.globalAlpha = alpha;
+  drawGlow(e.def.body, x, y, r * 2.2, 0.3 + 0.35 * hatch);
+  ctx.fillStyle = e.flash > 0 ? '#ffffff' : e.def.body;
+  ctx.strokeStyle = e.def.stripe; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(x, y, r * 0.9 * s, r * 1.12 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 1.5;
+  for (const [dx, dy] of [[0, -0.42], [-0.38, 0.12], [0.38, 0.12], [0, 0.6]]) { hexPath(x + dx * r * s, y + dy * r * s, r * 0.26); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+
 function drawEnemies() {
   const frozen = G.buffs.freeze > 0;
   for (const e of G.enemies) {
@@ -1140,6 +1154,7 @@ function drawEnemies() {
     const baseR = e.type === 'clone' ? BOSSES.emperor.r : r;
     const cc = e.type === 'clone' ? BOSSES.emperor : c;
     if (e.kind === 'nest') drawNest(e, alpha);
+    else if (e.type === 'pod') drawPod(e.x, e.y, e, alpha);
     else drawInsect(ex - (e.st === 'aim' ? Math.cos(e.ang) * wind * 5 : 0), ey - (e.st === 'aim' ? Math.sin(e.ang) * wind * 5 : 0), e.ang, baseR, cc, e.t,
       enemyOpts(e, { flash: e.flash > 0, alpha, sx: grow * es * sq * (1 - wind * 0.08), sy: grow * es * (2 - sq) * (1 + wind * 0.12) }));
     if (c.bomb) {

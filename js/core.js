@@ -3,7 +3,7 @@
 
 const GAME_VERSION = '3.0';
 // גרסת מבנה השמירה. כשהמבנה משתנה מעלים את המספר ומוסיפים צעד ב-migrateStorage – אף פעם לא מוחקים שמירה ישנה
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -11,7 +11,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const TAU = Math.PI * 2;
-const MAX_LEVEL = 15;
+const MAX_LEVEL = 20;
 const OLD_MAX_LEVEL = 10; // אורך המסע בגרסאות 1–2 (לקריאת שמירות ושיאים ישנים)
 // הפרש זווית מנורמל לטווח ‎-π..π
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
@@ -78,9 +78,26 @@ function migrateStorage() {
       // v3: המסע התארך מ-10 ל-15 שלבים. ריצה אינסופית שמורה (שלב 11 ומעלה) זזה בהתאם כדי להישאר במצב האינסופי
       const run = store.get(SAVE_KEY, null);
       if (run && typeof run === 'object' && !(run.v >= 3)) {
-        if (run.endless && run.level > OLD_MAX_LEVEL) run.level += MAX_LEVEL - OLD_MAX_LEVEL;
+        if (run.endless && run.level > OLD_MAX_LEVEL) run.level += 15 - OLD_MAX_LEVEL;
         run.v = 3;
         store.set(SAVE_KEY, run);
+      }
+    }
+    if (from < 4) {
+      // v4: המסע התארך מ-15 ל-20 שלבים והקיסר עבר משלב 15 לשלב 20. ריצה אינסופית זזה, והכוכבים והזמן של שלב הקיסר עוברים איתו
+      const run = store.get(SAVE_KEY, null);
+      if (run && typeof run === 'object' && !(run.v >= 4)) {
+        if (run.endless && run.level > 15) run.level += MAX_LEVEL - 15;
+        run.v = 4;
+        store.set(SAVE_KEY, run);
+      }
+      const p = store.get(PROFILE_KEY, null);
+      if (p && typeof p === 'object') {
+        for (const k of ['stars', 'lvlTime']) {
+          const m = p[k];
+          if (m && typeof m === 'object' && m[15] != null && m[MAX_LEVEL] == null) { m[MAX_LEVEL] = m[15]; delete m[15]; }
+        }
+        store.set(PROFILE_KEY, p);
       }
     }
   }
@@ -120,7 +137,7 @@ function importSave(text) {
   try {
     for (const k of DATA_KEYS) { if (clean[k] != null) localStorage.setItem(k, clean[k]); else localStorage.removeItem(k); }
     // גרסת השמירה של הקוד המיובא – ההעברה תרוץ בטעינה הבאה אם צריך
-    if (obj.v === SAVE_VERSION) store.set(META_KEY, { v: SAVE_VERSION, game: GAME_VERSION, since: new Date().toISOString().slice(0, 10), from: obj.v });
+    if (typeof obj.v === 'number') store.set(META_KEY, { v: obj.v, game: GAME_VERSION, since: new Date().toISOString().slice(0, 10), from: obj.v });
     else localStorage.removeItem(META_KEY);
   } catch (e) { return 'This browser refused to store the save (private mode?).'; }
   return null;

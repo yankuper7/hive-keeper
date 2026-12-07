@@ -136,6 +136,16 @@ const THEMES = {
     flora: 'cactus', floraCols: [['#5f9e4a', '#ff6f91'], ['#6aa84f', '#ffd54f'], ['#4f8f45', '#ffffff']],
     props: ['ripple', 'bones', 'stone'], clouds: 0.4,
   },
+  crystal: {
+    name: 'Crystal Caves', amb: 'night', seed: 131,
+    ground: ['#6f6aa8', '#4a4580', '#2a2552'], light: '200,230,255', shade: '20,10,50',
+    blades: ['40,30,80', '170,200,255'], bladeN: 0.25, dirt: '90,80,130', stone: ['#9a94c8', '#4b4478'],
+    tint: [90, 60, 200, 0.12], dark: 0.2, weather: 'spores', vignette: '15,5,40',
+    border: 'rock', borderCols: ['#3a3266', '#5c52a0', '200,220,255'],
+    flowers: [], flowerN: 0,
+    flora: 'crystal', floraCols: [['#b388ff', '#ffffff'], ['#4fc3f7', '#e1f5fe'], ['#f48fb1', '#ffffff']], floraGlow: true,
+    props: ['ice', 'stone'], clouds: 0, fireflies: 1,
+  },
   ember: {
     name: "Emperor's Wasteland", amb: 'fire', seed: 79,
     ground: ['#6b4435', '#432a22', '#221614'], light: '205,112,72', shade: '10,0,0',
