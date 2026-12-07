@@ -188,6 +188,14 @@
           <button class="seg" data-quality="low">Low</button>
         </div>
       </div>
+      <!-- phone app only: js/app.js shows it -->
+      <div class="set-row hidden" id="rowTurn"><span>Screen turning</span>
+        <div class="seg-row" role="group" aria-label="Screen turning">
+          <button class="seg" data-turn="auto">Auto</button>
+          <button class="seg" data-turn="portrait">Upright</button>
+          <button class="seg" data-turn="landscape">Sideways</button>
+        </div>
+      </div>
       <div class="set-grid">
         <div class="set-row"><span>Screen shake</span><button class="toggle" id="setShake" role="switch"></button></div>
         <div class="set-row"><span>Screen flashes</span><button class="toggle" id="setFlash" role="switch"></button></div>
@@ -199,7 +207,7 @@
       <button class="btn" id="btnFullscreen">⛶ Fullscreen</button>
       <div class="save-box" id="saveBox">
         <div class="build-title">Your save</div>
-        <p class="info small">Progress is kept in this browser and carries over to new versions of the game. A save code lets you back it up or move it to another device.</p>
+        <p class="info small">Progress is kept on this device and carries over to new versions of the game. A save code lets you back it up or move it to another device.</p>
         <div class="shop-row">
           <button class="btn small" id="btnExport">📤 Copy save code</button>
           <button class="btn small" id="btnImport">📥 Load save code</button>
