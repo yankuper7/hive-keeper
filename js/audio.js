@@ -208,8 +208,8 @@ const TRACKS = {
 };
 
 // מוזיקה שונה לכל שלב (1..10) ולכל בוס. במצב אינסופי הרצועות חוזרות בסבב
-const LEVEL_TRACKS = ['meadow', 'brook', 'golden', 'harvest', 'sunset', 'autumn', 'woods', 'storm', 'grove', 'hollow', 'frost', 'glacier', 'dunes', 'ember', 'cinder'];
-const BOSS_TRACKS = { queen: 'queen', general: 'general', nest: 'nest', tyrant: 'tyrant', emperor: 'emperor' };
+const LEVEL_TRACKS = ['meadow', 'brook', 'golden', 'harvest', 'sunset', 'autumn', 'woods', 'storm', 'grove', 'hollow', 'frost', 'glacier', 'dunes', 'ember', 'hollow', 'glacier', 'frost', 'storm', 'ember', 'cinder'];
+const BOSS_TRACKS = { queen: 'queen', general: 'general', nest: 'nest', tyrant: 'tyrant', crystal: 'nest', emperor: 'emperor' };
 const levelTrack = (level) => LEVEL_TRACKS[(Math.max(1, level) - 1) % LEVEL_TRACKS.length];
 
 const SFX_GAIN = 2.6, MUSIC_GAIN = 1.3;

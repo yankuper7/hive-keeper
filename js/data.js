@@ -32,12 +32,18 @@ const ETYPES = {
              body: '#00897b', stripe: '#00251a', head: '#004d40', wing: 'rgba(200,255,245,0.55)', eye: '#ff5252' },
   phantom: { name: 'Phantom Wasp', info: 'Fades out of reach, then appears next to the bee and strikes. It can only be hurt while solid – a buzz wave forces it back.', hp: 42,  speed: 96,  r: 14, dmg: 13, score: 45, honey: 3, target: 'bee', ai: 'phantom',
              body: '#9575cd', stripe: '#311b92', head: '#4527a0', wing: 'rgba(225,215,255,0.5)', eye: '#b2ff59' },
+  frost:   { name: 'Frost Wasp',   info: 'Throws ice shards at the bee. A hit chills her and slows her down for a moment – keep moving.', hp: 36,  speed: 70,  r: 15, dmg: 8,  score: 40, honey: 3, target: 'hive', ai: 'spitter', chill: true, shotColor: '#b3e5fc',
+             body: '#81d4fa', stripe: '#0d3b66', head: '#0b2545', wing: 'rgba(225,245,255,0.6)', eye: '#ff4081' },
+  builder: { name: 'Builder Wasp', info: 'Stops on the field to build a wax pod that hatches wasplings until it is broken. Sting it before it finishes building.', hp: 44,  speed: 64,  r: 16, dmg: 10, score: 40, honey: 3, target: 'hive', ai: 'builder',
+             body: '#ffb74d', stripe: '#4e2a00', head: '#3e2100', wing: 'rgba(255,240,210,0.55)', eye: '#4fc3f7' },
+  pod:     { name: 'Wasp Pod',     info: '', hp: 70, speed: 0, r: 18, dmg: 0, score: 25, honey: 2, target: 'hive', ai: 'pod', hidden: true, knock: 0,
+             body: '#ce93d8', stripe: '#6a1b9a', head: '#4a148c', wing: 'rgba(255,255,255,0)', eye: '#ffffff' },
   warden:  { name: 'Nest Warden',  info: '', hp: 54, speed: 0, r: 13, dmg: 10, score: 20, honey: 1, target: 'bee', ai: 'warden', hidden: true, knock: 0,
              body: '#8d6e63', stripe: '#fff8e1', head: '#3e2723', wing: 'rgba(255,240,210,0.55)', eye: '#ffee58' },
   clone:   { name: 'Illusion',     info: '', hp: 1, speed: 80, r: 44, dmg: 10, score: 50, honey: 0, target: 'bee', ai: 'clone', hidden: true,
              body: '#6a3fb0', stripe: '#ffb300', head: '#1a0033', wing: 'rgba(210,190,255,0.4)', eye: '#ff1744' },
 };
-const GUIDE_ORDER = ['wasp', 'hornet', 'brute', 'spitter', 'thief', 'bomber', 'guard', 'splitter', 'nurse', 'digger', 'drummer', 'lancer', 'phantom'];
+const GUIDE_ORDER = ['wasp', 'hornet', 'brute', 'spitter', 'thief', 'bomber', 'guard', 'splitter', 'nurse', 'digger', 'drummer', 'lancer', 'phantom', 'frost', 'builder'];
 
 // ---------------- בוסים ----------------
 const BOSSES = {
@@ -57,6 +63,10 @@ const BOSSES = {
              hp: 5200, r: 50, speed: 85, dmg: 26, score: 2800, honey: 35, phases: 2,
              body: '#8d6e63', stripe: '#2b1a12', head: '#3e2723', wing: 'rgba(235,220,200,0.5)', eye: '#ff6d00', shot: '#d7b98a',
              orbitR: 245, atkCd: 2.9, chargeSpeed: 480 },
+  crystal: { name: 'Crystal Hornet', title: 'Queen of the caves', tip: 'Tip: break her crystal pods first – they heal her', info: 'Throws ice shards that slow the bee and plants crystal pods that heal her and hatch wasplings. Break the pods, then strike.',
+             hp: 4600, r: 50, speed: 80, dmg: 24, score: 2600, honey: 35, phases: 2, chill: true,
+             body: '#4fc3f7', stripe: '#0d3b66', head: '#0b2545', wing: 'rgba(210,245,255,0.6)', eye: '#ff4081', shot: '#b3e5fc',
+             orbitR: 255, atkCd: 3.0, chargeSpeed: 500 },
   emperor: { name: 'Wasp Emperor', title: 'Lord of the wasteland', tip: 'Tip: keep moving, and dash through the death ray', info: 'Three phases: bullet storms, teleports, a sweeping death ray and illusions.',
              hp: 6000, r: 56, speed: 80, dmg: 28, score: 3000, honey: 40, phases: 3,
              body: '#4a148c', stripe: '#ffb300', head: '#1a0033', wing: 'rgba(210,190,255,0.55)', eye: '#ff1744', shot: '#ce93d8',
@@ -68,13 +78,14 @@ const BOSS_SCRIPTS = {
   general: [['aimed', 'strike', 'squad', 'charge', 'strike', 'aimed'], ['strike', 'aimed', 'charge', 'squad', 'strike', 'burst', 'charge']],
   nest:    [['larvae', 'spores', 'volley', 'drones'], ['spores', 'larvae', 'volley', 'bombs', 'spores', 'drones']],
   tyrant:  [['rocks', 'burrow', 'quake', 'rocks', 'burrow', 'diggers'], ['burrow', 'rocks', 'undermine', 'quake', 'burrow', 'diggers', 'rocks']],
+  crystal: [['aimed', 'pods', 'charge', 'burst', 'summon', 'aimed'], ['pods', 'burst', 'charge3', 'aimed', 'summon', 'burst', 'charge3']],
   emperor: [['aimed', 'burst', 'spiral', 'charge', 'summon'],
             ['teleport', 'beam', 'burst', 'aimed', 'spiral', 'summon', 'teleport', 'charge'],
             ['clones', 'beam', 'teleport', 'spiral', 'strike', 'burst', 'teleport', 'beam', 'summon']],
 };
 
 // ---------------- נופים: כל כמה שלבים הרקע ומזג האוויר מתחלפים (למוזיקה יש רצועה לכל שלב – ראו audio.js) ----------------
-const LEVEL_THEMES = ['meadow', 'meadow', 'golden', 'golden', 'sunset', 'autumn', 'autumn', 'storm', 'grove', 'grove', 'frost', 'frost', 'dunes', 'ember', 'ember'];
+const LEVEL_THEMES = ['meadow', 'meadow', 'golden', 'golden', 'sunset', 'autumn', 'autumn', 'storm', 'grove', 'grove', 'frost', 'frost', 'dunes', 'dunes', 'crystal', 'crystal', 'crystal', 'ember', 'ember', 'ember'];
 const themeIdFor = (level) => LEVEL_THEMES[(Math.max(1, level) - 1) % LEVEL_THEMES.length];
 
 const LEVEL_SUBTITLES = [
@@ -91,18 +102,24 @@ const LEVEL_SUBTITLES = [
   'Lancers and phantoms in the dark',
   'The elite swarm',
   'Boss: the Tunnel Tyrant!',
+  'A wild mix of everything',
+  'Into the crystal caves: frost wasps chill the bee!',
+  'Builder wasps plant pods – break them before they hatch',
+  'Boss: the Crystal Hornet!',
+  'The road to the wasteland',
   'Everything the swarm has left',
   'Final boss: the Wasp Emperor!',
 ];
-const BOSS_AT = { 5: 'queen', 8: 'general', 10: 'nest', 13: 'tyrant', 15: 'emperor' };
-const BOSS_ORDER = ['queen', 'general', 'nest', 'tyrant', 'emperor'];
-const BOSS_ICON = { queen: '👑', general: '🎖️', nest: '🏯', tyrant: '⛏️', emperor: '🏆' };
+const BOSS_AT = { 5: 'queen', 8: 'general', 10: 'nest', 13: 'tyrant', 17: 'crystal', 20: 'emperor' };
+const BOSS_ORDER = ['queen', 'general', 'nest', 'tyrant', 'crystal', 'emperor'];
+const BOSS_ICON = { queen: '👑', general: '🎖️', nest: '🏯', tyrant: '⛏️', crystal: '💎', emperor: '🏆' };
 // באיזה שלב כל סוג צרעה מופיע לראשונה
-const INTRO_AT = { 2: ['hornet'], 3: ['brute'], 4: ['spitter', 'thief'], 6: ['bomber', 'guard'], 7: ['splitter', 'nurse'], 9: ['digger', 'drummer'], 11: ['lancer', 'phantom'] };
-const bossFor = (n) => (n <= MAX_LEVEL ? (BOSS_AT[n] || null) : (n % 5 === 0 ? BOSS_ORDER[(n / 5 - 4) % BOSS_ORDER.length] : null));
-// "עוצמת" השלב: שלבים 1–8 כמו תמיד; 9–15 עולים לאט יותר (יש יותר שדרוגים ויותר סוגי אויבים); במצב האינסופי ממשיך לעלות
-const LATE_SLOPE = 0.8;
-const levelPower = (n) => (n <= 8 ? n : n <= MAX_LEVEL ? 8 + (n - 8) * LATE_SLOPE : 8 + (MAX_LEVEL - 8) * LATE_SLOPE + (n - MAX_LEVEL));
+const INTRO_AT = { 2: ['hornet'], 3: ['brute'], 4: ['spitter', 'thief'], 6: ['bomber', 'guard'], 7: ['splitter', 'nurse'], 9: ['digger', 'drummer'], 11: ['lancer', 'phantom'], 15: ['frost'], 16: ['builder'] };
+const bossFor = (n) => (n <= MAX_LEVEL ? (BOSS_AT[n] || null) : (n % 5 === 0 ? BOSS_ORDER[((n - MAX_LEVEL) / 5 - 1) % BOSS_ORDER.length] : null));
+// "עוצמת" השלב: שלבים 1–8 כמו תמיד; 9–15 עולים לאט יותר (יש יותר שדרוגים ויותר סוגי אויבים); 16–20 לאט עוד יותר; במצב האינסופי ממשיך לעלות
+const LATE_SLOPE = 0.8, CAVE_SLOPE = 0.5;
+const levelPower = (n) => (n <= 8 ? n : n <= 15 ? 8 + (n - 8) * LATE_SLOPE
+  : n <= MAX_LEVEL ? 8 + 7 * LATE_SLOPE + (n - 15) * CAVE_SLOPE : 8 + 7 * LATE_SLOPE + (MAX_LEVEL - 15) * CAVE_SLOPE + (n - MAX_LEVEL));
 
 function levelPlan(n) {
   // אחרי השלב האחרון (מצב אינסופי): בוס כל 5 שלבים, בסבב
@@ -126,6 +143,8 @@ function levelPlan(n) {
     drummer: n >= 9 ? 0.085 : 0,
     lancer: n >= 11 ? 0.2 : 0,
     phantom: n >= 11 ? 0.2 : 0,
+    frost: n >= 15 ? 0.16 : 0,
+    builder: n >= 16 ? 0.07 : 0,
   };
   // בשלב שבו סוג חדש מופיע הוא נפוץ יותר, כדי שיהיה זמן ללמוד אותו
   const intro = INTRO_AT[realN] || [];
@@ -208,7 +227,12 @@ const MISSIONS = {
   12: { kind: 'time',    n: 75, text: 'Clear the level within 75 seconds' },
   13: { kind: 'erupt',   n: 0,  text: "Never get caught in the Tyrant's eruption" },
   14: { kind: 'combo',   n: 30, text: 'Reach a combo of 30' },
-  15: { kind: 'hive',    n: 50, text: 'Keep the hive above 50% health' },
+  15: { kind: 'chill',   n: 0,  text: 'Never get chilled by an ice shard' },
+  16: { kind: 'pods',    n: 4,  text: 'Break 4 wasp pods' },
+  17: { kind: 'pods',    n: 6,  text: 'Break 6 crystal pods' },
+  18: { kind: 'combo',   n: 40, text: 'Reach a combo of 40' },
+  19: { kind: 'hits',    n: 3,  text: 'Get hit at most three times' },
+  20: { kind: 'hive',    n: 50, text: 'Keep the hive above 50% health' },
 };
 
 // ---------------- שדרוגים ----------------
@@ -343,14 +367,14 @@ const ACHIEVEMENTS = [
   { id: 'pulse8',   icon: '💥', name: 'Shockwave',        desc: 'Hit 8 wasps with a single buzz wave' },
   { id: 'legend',   icon: '🌟', name: 'Stuff of Legend',  desc: 'Pick a legendary upgrade' },
   { id: 'revived',  icon: '🕊️', name: 'Not Today',        desc: 'Come back to life with Second Wind' },
-  { id: 'endless15', icon: '♾️', name: 'Into the Storm',  desc: 'Reach level 20 in endless mode' },
+  { id: 'endless15', icon: '♾️', name: 'Into the Storm',  desc: 'Reach level 25 in endless mode' },
   { id: 'kills1000', icon: '☠️', name: 'Exterminator',    desc: 'Defeat 1,000 wasps in total' },
   { id: 'nest',     icon: '🏯', name: 'Home Wrecker',     desc: 'Destroy the Great Nest' },
   { id: 'tyrant',   icon: '⛏️', name: 'Earthshaker',      desc: 'Defeat the Tunnel Tyrant' },
   { id: 'nightmare', icon: '💀', name: 'Fearless',        desc: 'Win the game on Nightmare', reward: 20 },
   { id: 'stars15',  icon: '⭐', name: 'Rising Star',      desc: 'Earn 15 stars on the journey map', reward: 10 },
   { id: 'stars30',  icon: '🌠', name: 'Star Collector',   desc: 'Earn 30 stars on the journey map', reward: 15 },
-  { id: 'stars45',  icon: '🌌', name: 'Constellation',    desc: 'Earn all 45 stars', reward: 30 },
+  { id: 'stars45',  icon: '🌌', name: 'Constellation',    desc: 'Earn all 60 stars', reward: 30 },
   { id: 'perfect',  icon: '💎', name: 'Flawless',         desc: 'Earn 3 stars on a boss level' },
   { id: 'mission10', icon: '🎯', name: 'On a Mission',    desc: 'Complete 10 level missions in total' },
   { id: 'dugout',   icon: '🕳️', name: 'Whack-a-Wasp',     desc: 'Dig out 10 diggers with buzz waves' },
@@ -358,7 +382,8 @@ const ACHIEVEMENTS = [
   { id: 'combo50',  icon: '🌪️', name: 'Frenzy',           desc: 'Reach a combo of 50' },
   { id: 'thread',   icon: '🧵', name: 'By a Thread',      desc: 'Finish a level with the hive below 10% health' },
   { id: 'collector', icon: '🃏', name: 'Card Collector',  desc: 'Pick 30 different upgrades across all your runs' },
-  { id: 'speedrun', icon: '⏱️', name: 'Swift Keeper',     desc: 'Win the game in under 15 minutes' },
+  { id: 'speedrun', icon: '⏱️', name: 'Swift Keeper',     desc: 'Win the game in under 20 minutes' },
+  { id: 'crystal',  icon: '💎', name: 'Ice Breaker',      desc: 'Defeat the Crystal Hornet' },
 ];
 const ACH_REWARD = 5;
 const achReward = (a) => a.reward || ACH_REWARD;

@@ -25,7 +25,7 @@ function punchCam(v) { if (settings.shake) camPunch = Math.max(camPunch, v); }
 // מונים של השלב הנוכחי – למשימות, לכוכבים ולהישגים
 function newLevelStats(total) {
   return { hiveDmg: 0, beeHits: 0, spawned: 0, total, time: 0, honey: 0, maxCombo: 0, pulseBest: 0, bombs: 0, thiefEscaped: 0,
-           staggers: 0, shieldBreaks: 0, dugOut: 0, cracks: 0, elites: 0, eruptHits: 0, minHive: 1, bossTime: 0 };
+           staggers: 0, shieldBreaks: 0, dugOut: 0, cracks: 0, elites: 0, eruptHits: 0, minHive: 1, bossTime: 0, pods: 0, chills: 0 };
 }
 
 function newGame() {
@@ -254,7 +254,7 @@ function startLevel(n) {
     // פעם ראשונה: מסבירים מה התווית החדשה מתחת לפסי החיים
     setTimeout(() => { if (G && G.level === 1 && state === 'playing') toast('🎯', 'Level mission', 'Finish the mission shown under the health bars to earn a third star.', 6000); }, 3400);
   }
-  if (G.endless && n >= 20) unlock('endless15');
+  if (G.endless && n >= MAX_LEVEL + 5) unlock('endless15');
 }
 
 // ---------------- שמירה והמשך ----------------
@@ -738,7 +738,8 @@ function killEnemy(e) {
   if (e.boss || e.elite) addParticle({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.2, max: 0.2, r: e.r * 2.6, color: '#ffffff', kind: 'flash' });
   else addParticle({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.12, max: 0.12, r: e.r * 1.5, color: '#fff3b0', kind: 'flash' });
   const cl = e.boss ? 1.1 : 0.45;
-  G.corpses.push({ x: e.x, y: e.y, ang: e.ang, r: e.r, def: d, boss: !!e.boss, kind: e.kind, type: e.type, spin: rand(-14, 14), vx: e.kx * 0.4, vy: e.ky * 0.4, life: cl, max: cl });
+  if (e.type === 'pod') G.lvl.pods++; // תרמיל אינו חרק – בלי גופה נופלת
+  else G.corpses.push({ x: e.x, y: e.y, ang: e.ang, r: e.r, def: d, boss: !!e.boss, kind: e.kind, type: e.type, spin: rand(-14, 14), vx: e.kx * 0.4, vy: e.ky * 0.4, life: cl, max: cl });
   if (!isClone) addDecal(e.x, e.y, e.r * (e.boss ? 1.6 : 1.1), 'goo', d.body);
   // שלל
   const hn = d.honey * (e.elite ? 3 : 1) + (e.loot || 0);
@@ -854,6 +855,15 @@ function hurtPlayer(dmg) {
   }
 }
 
+// רסיס קרח: הדבורה עפה לאט יותר לכמה רגעים
+function chillBee() {
+  const P = G.player;
+  if (!(P.chillT > 0)) addFloater(P.x, P.y - 30, '❄️ Chilled!', '#b3e5fc', 16);
+  P.chillT = 2.2;
+  G.lvl.chills++;
+  burst(P.x, P.y, 8, '#e1f5fe', 120, 'shard');
+}
+
 function hurtHive(dmg) {
   const Hv = G.hive;
   if (state !== 'playing' || G.tut) return;
@@ -918,7 +928,11 @@ function update(dt) {
   const wind = S.tailwind ? (P.windT / 2.5) * S.tailwind : 0;
   const steady = S.steady && P.stillT > 0.35 && P.dashT <= 0 ? S.steady : 0;
   P.steadyOn = steady > 0; P.windOn = wind > 0.6;
-  const speed = S.speed * (1 + 0.1 * wind);
+  if (P.chillT > 0) {
+    P.chillT -= dt;
+    if (Math.random() < dt * 18 * FX) addParticle({ x: P.x + rand(-10, 10), y: P.y + rand(-10, 10), vx: rand(-15, 15), vy: rand(-30, -5), life: 0.5, max: 0.5, r: rand(1.5, 2.5), color: '#e1f5fe' });
+  }
+  const speed = S.speed * (1 + 0.1 * wind) * (P.chillT > 0 ? 0.6 : 1);
   // התנועה מוחלקת מעט (האצה ובלימה של כמה אלפיות שנייה), כדי שהדבורה לא "תקפוץ" בין כיוונים
   const sk = 1 - Math.exp(-dt / 0.04);
   P.sx += (v.x * speed - P.sx) * sk; P.sy += (v.y * speed - P.sy) * sk;
@@ -1183,7 +1197,11 @@ function update(dt) {
   // --- יריות אויב ---
   for (const s of G.shots) {
     s.x += s.vx * dt * freeze; s.y += s.vy * dt * freeze; s.life -= dt * freeze;
-    if (Math.hypot(s.x - P.x, s.y - P.y) < s.r + P.r - 2 && P.inv <= 0) { hurtPlayer(s.dmg); s.life = 0; }
+    if (Math.hypot(s.x - P.x, s.y - P.y) < s.r + P.r - 2 && P.inv <= 0) {
+      const before = G.lvl.beeHits;
+      hurtPlayer(s.dmg); s.life = 0;
+      if (s.chill && G.lvl.beeHits > before) chillBee(); // מגן או בועה שספגו את המכה – בלי קור
+    }
     else if (Math.hypot(s.x - Hv.x, s.y - Hv.y) < s.r + Hv.r) {
       hurtHive(s.dmg * (s.hm || 0.7)); burst(s.x, s.y, 5, s.color, 80); s.life = 0;
     }
@@ -1280,6 +1298,7 @@ function updateEnemy(e, dt, slow, allies) {
   const pdx = P.x - e.x, pdy = P.y - e.y, pd = Math.hypot(pdx, pdy) || 1;
   const vis = onScreen(e);
   if (d.ai === 'warden') { updateWarden(e, dt, slow); return; }
+  if (d.ai === 'pod') { updatePod(e, dt, slow); return; }
   let wx = hx / hd, wy = hy / hd;   // כיוון התנועה הרצוי
   let spd = e.speed * slow;
   let face = null;
@@ -1351,7 +1370,7 @@ function updateEnemy(e, dt, slow, allies) {
       e.shootCd -= dt * slow;
       if (e.shootCd <= 0 && hd < stop + 60 && vis) {
         e.shootCd = rand(2, 2.8);
-        const toBee = pd < 270;
+        const toBee = pd < (d.chill ? 420 : 270); // צרעת הכפור מכוונת קודם לדבורה
         // מכוונת לאן שהדבורה תהיה
         const lead = toBee ? (pd / 230) * 0.55 : 0;
         const ax = toBee ? P.x + P.vx * lead : Hv.x, ay = toBee ? P.y + P.vy * lead : Hv.y;
@@ -1359,7 +1378,7 @@ function updateEnemy(e, dt, slow, allies) {
         const n = e.elite ? 3 : 1;
         for (let i = 0; i < n; i++) {
           const aa = a + (i - (n - 1) / 2) * 0.22;
-          G.shots.push({ x: e.x, y: e.y, vx: Math.cos(aa) * 230, vy: Math.sin(aa) * 230, r: 6, dmg: 9 * D().dmg, life: 4, color: '#9ccc65' });
+          G.shots.push({ x: e.x, y: e.y, vx: Math.cos(aa) * 230, vy: Math.sin(aa) * 230, r: 6, dmg: 9 * D().dmg, life: 4, color: d.shotColor || '#9ccc65', chill: d.chill });
         }
         Sound.play('spit', e.x);
       }
@@ -1497,6 +1516,29 @@ function updateEnemy(e, dt, slow, allies) {
         }
         Sound.play(any ? 'drum' : 'drumSoft', e.x);
       }
+      break;
+    }
+    case 'builder': {
+      // עוצרת בשדה ובונה תרמיל שעווה שבוקעות ממנו צרעונות, ואז ממשיכה אל הכוורת
+      if (!e.built) {
+        if (e.buildAt == null) e.buildAt = rand(210, 300);
+        if (e.st === 'go' && vis && hd < e.buildAt) { e.st = 'build'; e.stT = 0; Sound.play('dig', e.x); }
+        if (e.st === 'build') {
+          spd = 0;
+          e.stT += dt * (slow > 0 ? Math.max(0.5, slow) : 0);
+          e.windup = Math.min(1, e.stT / 1.4);
+          if (Math.random() < dt * 14 * FX) addParticle({ x: e.x + rand(-12, 12), y: e.y + rand(-12, 12), vx: rand(-20, 20), vy: rand(-40, -10), life: 0.5, max: 0.5, r: rand(2, 3.5), color: '#ffcc80' });
+          if (e.stT >= 1.4) {
+            e.built = true; e.st = 'go';
+            const pod = spawnEnemy('pod', clamp(e.x - wx * 30, 30, W - 30), clamp(e.y - wy * 30, hudSafe + 30, H - 30), true);
+            pod.cd = 3;
+            burst(pod.x, pod.y, 12, '#ce93d8', 140);
+            Sound.play('summon', e.x);
+          }
+          break;
+        }
+      }
+      if (touch) { e.stinging = true; spd = 0; hurtHive(dmg * dt * (slow > 0 ? 1 : 0) * G.crowd); }
       break;
     }
     case 'lancer': {
@@ -1663,6 +1705,20 @@ function updateEnemy(e, dt, slow, allies) {
   }
 }
 
+// תרמיל צרעות: עומד במקום ומבקיע צרעונת כל כמה שניות (עד חמש), עד שהוא נשבר
+function updatePod(e, dt, slow) {
+  e.cd -= dt * slow;
+  if (e.cd <= 0 && e.tries < 5) {
+    e.cd = 4.2; e.tries++;
+    if (G.enemies.length < 40) {
+      const m = spawnEnemy('mini', e.x + rand(-12, 12), e.y + rand(-12, 12), true);
+      m.spawnT = 0.3;
+      burst(e.x, e.y, 8, e.def.body, 110);
+      Sound.play('split', e.x);
+    }
+  }
+}
+
 // שומר הקן: צמוד לקן וחג סביבו. כל עוד שומר אחד חי – הקליפה של הקן אטומה
 function updateWarden(e, dt, slow) {
   const b = G.boss, P = G.player;
@@ -1716,7 +1772,7 @@ function bossPhase(e) {
   return e.def.phases === 3 ? (f < 0.34 ? 2 : f < 0.67 ? 1 : 0) : (f < 0.5 ? 1 : 0);
 }
 function bossShot(e, a, sp, dmg) {
-  G.shots.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, dmg: (dmg || 10) * D().dmg, life: 6, color: e.def.shot, hm: 0.5 });
+  G.shots.push({ x: e.x + Math.cos(a) * e.r * 0.6, y: e.y + Math.sin(a) * e.r * 0.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, dmg: (dmg || 10) * D().dmg, life: 6, color: e.def.shot, hm: 0.5, chill: e.def.chill });
 }
 function bossRing(e, n, sp) {
   const off = Math.random() * TAU;
@@ -1750,6 +1806,7 @@ function bossStatus(e) {
     case 'general': return e.exposed > 0 || e.shieldDown > 0 ? '💥 Shield down – strike now!' : e.shield ? '🛡 Shield up – flank him or use a buzz wave' : '';
     case 'nest': return e.mode === 'cracked' ? '💥 The shell is open – strike now!' : e.wardens > 0 ? `🛡 Sealed – destroy the wardens (${e.wardens} left)` : '🛡 Sealed';
     case 'tyrant': return e.mode === 'gnaw' ? '⚠ He is under the hive – buzz wave next to it!' : e.under ? '⛏ Underground – keep moving!' : e.stagger ? '💫 Dazed – strike now!' : '';
+    case 'crystal': return e.pods > 0 ? `💎 Her pods heal her – break them (${e.pods} left)` : '';
     case 'emperor': return e.mode === 'beamCharge' || e.mode === 'beam' ? '⚠ Death ray – dash through it!' : '';
   }
   return '';
@@ -1770,6 +1827,7 @@ function bossAttack(e, a, ph) {
     case 'dive': e.mode = 'windupHive'; e.modeT = 0; e.windDmg = 0; Sound.play('warn', e.x); addFloater(e.x, e.y - e.r - 20, 'Diving at the hive!', '#ffab91', 18); break;
     case 'summon':
       if (e.kind === 'queen') bossSummon(e, ph ? ['wasp', 'wasp', 'hornet', 'hornet'] : ['wasp', 'wasp', 'wasp']);
+      else if (e.kind === 'crystal') bossSummon(e, ph ? ['frost', 'frost', 'builder'] : ['frost', 'frost']);
       else bossSummon(e, ph === 2 ? ['hornet', 'hornet', 'nurse', 'spitter'] : ph === 1 ? ['hornet', 'spitter', 'guard'] : ['hornet', 'hornet']);
       e.atkCd = def.atkCd * 0.6;
       break;
@@ -1810,6 +1868,20 @@ function bossAttack(e, a, ph) {
     }
     case 'drones': bossSummon(e, ph ? ['hornet', 'hornet', 'spitter'] : ['hornet', 'hornet']); break;
     case 'bombs': bossSummon(e, ['bomber', 'bomber']); break;
+    // --- צרעת הבדולח: תרמילים שמרפאים אותה ---
+    case 'pods': {
+      let have = 0;
+      for (const o of G.enemies) if (o.type === 'pod' && o.hp > 0) have++;
+      const n = Math.min(ph ? 3 : 2, 5 - have);
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, TAU), R = rand(150, Math.min(W, H) / 2 - 40);
+        const pod = spawnEnemy('pod', clamp(Hv.x + Math.cos(a) * R, 40, W - 40), clamp(Hv.y + Math.sin(a) * R, hudSafe + 40, H - 40), true);
+        pod.cd = 3.5;
+        G.arcs.push({ x1: e.x, y1: e.y, x2: pod.x, y2: pod.y, life: 0.5, max: 0.5, seed: 0, kind: 'heal' });
+      }
+      if (n > 0) { addFloater(e.x, e.y - e.r - 20, 'Crystal pods!', '#b3e5fc', 18); Sound.play('summon', e.x); }
+      break;
+    }
     // --- עריץ המנהרות ---
     case 'rocks': bossFan(e, 5 + ph * 2, 265); break;
     case 'quake': {
@@ -1863,7 +1935,7 @@ function updateBoss(e, dt) {
     Sound.play('boss');
     addHitStop(0.1); flashScreen(0.3, '255,90,90');
     e.erupts = 0; e.toHive = false;
-    const msg = { queen: 'The Queen is furious!', general: 'The General orders an all-out attack!', nest: 'The Nest wakes every last warden!', tyrant: 'The Tyrant tears the ground apart!' }[e.kind] || (ph === 1 ? 'The Emperor bends space itself!' : 'The Emperor unleashes everything!');
+    const msg = { queen: 'The Queen is furious!', general: 'The General orders an all-out attack!', nest: 'The Nest wakes every last warden!', tyrant: 'The Tyrant tears the ground apart!', crystal: 'The Crystal Hornet shatters the sky!' }[e.kind] || (ph === 1 ? 'The Emperor bends space itself!' : 'The Emperor unleashes everything!');
     showBanner(msg, '', 1.5);
   }
   const rate = 1 + ph * 0.35;
@@ -1887,6 +1959,17 @@ function updateBoss(e, dt) {
     e.bubble = e.mode !== 'cracked';
   }
 
+  if (e.kind === 'crystal') {
+    // כל תרמיל שעומד מרפא אותה; הריפוי לא מחזיר אותה לשלב הקודם
+    let pods = 0;
+    for (const o of G.enemies) {
+      if (o.type !== 'pod' || o.hp <= 0) continue;
+      pods++;
+      if (Math.random() < dt * 2.5) G.arcs.push({ x1: o.x, y1: o.y, x2: e.x, y2: e.y, life: 0.4, max: 0.4, seed: 0, kind: 'heal' });
+    }
+    e.pods = pods;
+    if (pods && e.mode !== 'enter') e.hp = Math.min(ph ? e.maxHp * 0.49 : e.maxHp, e.hp + e.maxHp * 0.006 * pods * dt);
+  }
   switch (e.mode) {
     case 'enter': {
       const tx = Hv.x + Math.cos(e.orbitA) * orbitR, ty = Hv.y + Math.sin(e.orbitA) * orbitR;
@@ -2307,7 +2390,7 @@ function endGame(won) {
   if (won && !G.endless) {
     if (G.diff === 'hard' || G.diff === 'nightmare') unlock('hard');
     if (G.diff === 'nightmare') unlock('nightmare');
-    if (G.time < 15 * 60) unlock('speedrun');
+    if (G.time < 20 * 60) unlock('speedrun');
     if (firstWin) toast('💀', 'Nightmare unlocked!', 'A new difficulty waits on the main menu.');
   }
   if (st.kills >= 1000) unlock('kills1000');
