@@ -9,6 +9,7 @@ Double-click `index.html`. Nothing to install, no internet needed.
 - `index.html` – structure and menus
 - `style.css` – styling
 - `icon.svg` – browser tab icon
+- `apple-touch-icon.png` – home-screen icon for phones; `og.jpg` – the picture shown when the link is shared
 - `js/core.js` – helpers, saved settings and profile, save versions and migration, save codes, difficulty, high scores
 - `js/audio.js` – sound effects and the music sequencer (no audio files): 15 level tracks, 5 boss tracks, menu and victory music
 - `js/data.js` – wasps, bosses, level plans, missions, upgrades, lab perks, awards
@@ -90,3 +91,10 @@ The same game, wrapped with Capacitor – nothing was rewritten. The phone app w
 - `assets/` holds the icon and splash sources; `npx capacitor-assets generate` rebuilds all icon sizes from them.
 - `store/` holds the store listings (English, Hebrew), screenshots, privacy policy, age-rating answers, and `STEPS-he.md` – what only the owner can do (accounts, payment, testers, signing key).
 - The signing key and its passwords never go into git: `android/keystore.properties` and `*.jks` are ignored.
+
+## Putting it online (GitHub Pages, free)
+The game is ready for GitHub Pages: every path is relative and the web game needs no build step (the npm scripts are only for the phone app). The privacy policy for the stores will be at `.../hive-keeper/store/privacy-policy.html`.
+1. On GitHub: Settings → Pages → Source "Deploy from a branch" → branch `main`, folder `/ (root)` → Save.
+2. After a minute the game is at `https://yankuper7.github.io/hive-keeper/`.
+
+Note: Pages on a free account needs the repository to be public. Share previews use `og.jpg` from that address.
