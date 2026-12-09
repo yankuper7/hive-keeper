@@ -41,7 +41,7 @@
 ## ד. חשבון מפתח באפל (99 דולר לשנה)
 1. צריך מזהה אפל עם אימות דו־שלבי.
 2. נכנסים ל־developer.apple.com/programs ← Enroll ← "Individual" ← ממלאים פרטים ומשלמים 99 דולר. האישור לוקח בין שעות לימים.
-3. חשוב: את גרסת האייפון אפשר לבנות ולהעלות רק ממחשב מק עם Xcode (או שירות מק בענן). במחשב הזה (ווינדוס) הכנתי את כל ההגדרות, אבל הבנייה עצמה תיעשה במק.
+3. לא צריך מק: גיטהאב בונה ומעלה את גרסת האייפון על מק שלו, לפי `AUTO-RELEASE-he.md`. סעיפים 4 ו־6 כאן נחוצים רק אם בכל זאת בונים במק משלך.
 4. במק: מורידים את הענף, מריצים `npm install`, `npm run sync`, ואז `npx cap open ios`. ב־Xcode: Signing & Capabilities ← Team = החשבון שלך. המזהה כבר מוגדר: `com.yankuper.hivekeeper`.
 5. ב־App Store Connect: אפליקציה חדשה ← אותו מזהה ← ממלאים את הדף מ־`listing-en.md` ו־`listing-he.md`, סיווג גילאים ופרטיות לפי `age-rating.md`, צילומי מסך מ־`screenshots/iphone` ו־`screenshots/ipad`.
 6. ב־Xcode: Product ← Archive ← Distribute App. אחרי ההעלאה אפשר לנסות ב־TestFlight בטלפון שלך, ואז "שליחה לבדיקה". באפל אין דרישה ל־12 בודקים.
