@@ -1,4 +1,4 @@
-/* Hive Keeper – world: קנבס, גודל מסך, איכות גרפיקה, נופים ומזג אוויר */
+/* Honeyshield – world: קנבס, גודל מסך, איכות גרפיקה, נופים ומזג אוויר */
 'use strict';
 
 const canvas = $('game');

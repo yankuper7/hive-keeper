@@ -1,6 +1,6 @@
-# Hive Keeper – store listing (English)
+# Honeyshield – store listing (English)
 
-App name (both stores, max 30): Hive Keeper
+App name (both stores, max 30): Honeyshield
 Apple subtitle (max 30): Defend the hive from wasps
 Google short description (max 80): Fly a brave bee, sting the wasps and keep your hive safe. Fully offline.
 Apple keywords (max 100, comma separated): bee,hive,honey,wasp,arcade,action,kids,family,offline,boss,upgrades
@@ -12,7 +12,7 @@ Privacy policy URL: (where privacy-policy.html is published – see the steps li
 
 A wasp army is coming for the honey. Only one brave bee stands in the way.
 
-Hive Keeper is a fast, colourful action game you can play anywhere – no internet, no ads, no sign-in.
+Honeyshield is a fast, colourful action game you can play anywhere – no internet, no ads, no sign-in.
 
 • Fly with one finger: drag anywhere on the screen like a joystick. Your bee stings the nearest wasp by herself.
 • Buzz wave and dash: two big buttons for the moment the wasps close in.

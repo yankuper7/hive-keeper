@@ -1,4 +1,4 @@
-# Hive Keeper 🐝
+# Honeyshield 🐝
 
 A browser game: a bee defends her hive from wasps. 20 levels across 10 changing landscapes, 15 kinds of wasps, six multi-phase bosses (levels 5, 8, 10, 13, 17 and 20), 46 upgrades in four rarities, a mission and up to three stars for every level, permanent Hive Lab boosts, 29 awards, four difficulty levels (Nightmare unlocks after the first win), an endless mode, a short interactive tutorial, a victory celebration, and music and sounds generated in code – a different tune for every level and every boss.
 
