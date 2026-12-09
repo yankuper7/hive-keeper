@@ -1,4 +1,4 @@
-/* Hive Keeper – core: כלים, אחסון עם גרסאות והעברה, הגדרות, פרופיל שמור, רמות קושי, שיאים */
+/* Honeyshield – core: כלים, אחסון עם גרסאות והעברה, הגדרות, פרופיל שמור, רמות קושי, שיאים */
 'use strict';
 
 const GAME_VERSION = '3.0';
@@ -121,7 +121,7 @@ function importSave(text) {
   let obj = null;
   try {
     const t = String(text || '').trim().replace(/\s+/g, '');
-    if (!t.startsWith(EXPORT_PREFIX)) return 'This does not look like a Hive Keeper save code.';
+    if (!t.startsWith(EXPORT_PREFIX)) return 'This does not look like a Honeyshield save code.';
     obj = JSON.parse(decodeURIComponent(escape(atob(t.slice(EXPORT_PREFIX.length)))));
   } catch (e) { return 'The save code is damaged or incomplete.'; }
   if (!obj || obj.app !== 'hiveKeeper' || !obj.data || typeof obj.data !== 'object') return 'The save code is damaged or incomplete.';

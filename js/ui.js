@@ -1,4 +1,4 @@
-/* Hive Keeper – ui: קלט, מסכים, HUD, חנות, הגדרות */
+/* Honeyshield – ui: קלט, מסכים, HUD, חנות, הגדרות */
 'use strict';
 
 // ---------------- קלט ----------------
@@ -163,7 +163,7 @@ function wipe(fn) {
 function buildTitle() {
   const logo = $('titleLogo');
   let i = 0;
-  logo.innerHTML = (HEB ? ['שומרת', 'הכוורת'] : ['HIVE', 'KEEPER']).map((w) => `<span class="tw">${w.split('').map((ch) => `<i style="animation-delay:${(0.25 + (i++) * 0.07).toFixed(2)}s">${ch}</i>`).join('')}</span>`).join('');
+  logo.innerHTML = (HEB ? ['מגן', 'הדבש'] : ['HONEY', 'SHIELD']).map((w) => `<span class="tw">${w.split('').map((ch) => `<i style="animation-delay:${(0.25 + (i++) * 0.07).toFixed(2)}s">${ch}</i>`).join('')}</span>`).join('');
   $('titleFoot').textContent = `v${GAME_VERSION} · ${MAX_LEVEL} levels · ${BOSS_ORDER.length} bosses · ${UPGRADES.length} upgrades`;
   $('btnSplash').textContent = isTouch() ? 'Tap to play' : 'Play';
 }
@@ -761,7 +761,7 @@ function syncSettings() {
   setToggle('setFps', settings.fps);
   $('fps').classList.toggle('hidden', !settings.fps);
   $('saveBox').classList.toggle('hidden', settingsFrom === 'pause');
-  $('versionLabel').textContent = `Hive Keeper v${GAME_VERSION} · save format ${SAVE_VERSION}`;
+  $('versionLabel').textContent = `Honeyshield v${GAME_VERSION} · save format ${SAVE_VERSION}`;
   document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('on', b.dataset.quality === settings.quality));
   document.body.classList.toggle('lefty', settings.lefty);
   const fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);

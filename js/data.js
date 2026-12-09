@@ -1,4 +1,4 @@
-/* Hive Keeper – data: אויבים, בוסים, שלבים, משימות, שדרוגים, שדרוגי קבע והישגים */
+/* Honeyshield – data: אויבים, בוסים, שלבים, משימות, שדרוגים, שדרוגי קבע והישגים */
 'use strict';
 
 // ---------------- אויבים ----------------
@@ -357,7 +357,7 @@ const ACHIEVEMENTS = [
   { id: 'first',    icon: '🐝', name: 'First Sting',      desc: 'Defeat your first wasp' },
   { id: 'queen',    icon: '👑', name: 'Regicide',         desc: 'Defeat the Wasp Queen' },
   { id: 'general',  icon: '🎖️', name: 'Outmaneuvered',    desc: 'Defeat the Wasp General' },
-  { id: 'emperor',  icon: '🏆', name: 'Hive Keeper',      desc: 'Defeat the Wasp Emperor and save the hive' },
+  { id: 'emperor',  icon: '🏆', name: 'Hive Savior',      desc: 'Defeat the Wasp Emperor and save the hive' },
   { id: 'hard',     icon: '🔥', name: 'Iron Wings',       desc: 'Win the game on Hard' },
   { id: 'combo25',  icon: '⚡', name: 'Unstoppable',      desc: 'Reach a combo of 25' },
   { id: 'clean',    icon: '✨', name: 'Not a Scratch',    desc: 'Finish level 3 or later without the hive taking damage' },

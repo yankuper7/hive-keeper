@@ -1,4 +1,4 @@
-/* Hive Keeper – render: ציור החרקים, הכוורת, האפקטים ומזג האוויר */
+/* Honeyshield – render: ציור החרקים, הכוורת, האפקטים ומזג האוויר */
 'use strict';
 
 function shade(hex, f) { // f חיובי = מבהיר, שלילי = מכהה
