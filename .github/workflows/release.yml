@@ -22,10 +22,10 @@ jobs:
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
       UPLOAD: ${{ github.event_name != 'pull_request' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci && npm run build && npx cap sync android
       - name: Signing key from secrets
@@ -56,9 +56,9 @@ jobs:
       ASC_KEY: ${{ secrets.ASC_API_KEY_P8 }}
       UPLOAD: ${{ github.event_name != 'pull_request' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
       - run: npm ci && npm run build && npx cap sync ios
       - name: Build without signing (check only)
         if: env.UPLOAD != 'true' || env.ASC_KEY == ''
